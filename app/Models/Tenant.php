@@ -25,7 +25,7 @@ class Tenant extends Model
         'notification_deliveries', 'outreach_settings', 'proposal_drafts', 'radar_items', 'scoring_settings',
         'search_arms', 'spend_budgets', 'suppressions', 'tasks', 'usage_logs', 'users', 'website_audits',
         'website_reports', 'whatsapp_inbound_messages', 'whatsapp_messages', 'whatsapp_replies', 'whatsapp_templates',
-        'workflow_controls',
+        'workflow_controls', 'offers',
     ];
 
     protected $fillable = ['name', 'slug', 'status', 'plan', 'limits', 'profile', 'owner_email', 'trial_ends_at', 'paid_until', 'notes'];

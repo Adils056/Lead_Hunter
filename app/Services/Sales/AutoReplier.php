@@ -253,8 +253,10 @@ class AutoReplier
         $words = $channel === 'whatsapp' ? 60 : 90;
         $facts = collect(app(ConversionAssistantService::class)->facts($lead))->take(3)->pluck('text')->implode('; ');
 
-        $system = "You answer a small-business owner who replied to a short message from {$sender} at {$agency}, a web design and digital marketing agency. "
-            . "We sent them a free report about their website. Decide what to do and write the answer {$sender} sends.\n"
+        $custom = \App\Support\OfferCatalog::isCustom();
+        $system = "You answer a small-business owner who replied to a short message from {$sender} at {$agency}, " . \App\Support\OfferCatalog::describe() . '. '
+            . ($custom ? 'We sent them a short message about what we offer. ' : 'We sent them a free report about their website. ')
+            . "Decide what to do and write the answer {$sender} sends.\n"
             . "Return JSON: action = \"reply\", \"human\" or \"none\"; reply = the answer text (empty unless action is reply); reason = a few words why.\n"
             . "action \"none\": they said no, not interested, stop, unsubscribe, or the message was written by a machine (an automatic greeting, an away notice).\n"
             . "action \"human\": they complain, are angry or rude, mention a lawyer or legal action, ask us to sign or commit to something, or the message cannot be understood.\n"
@@ -268,7 +270,7 @@ class AutoReplier
             . "- contains no other link, no placeholders in brackets, no subject line;\n"
             . ($late ? "- right after the greeting, says sorry for the slow answer in one short sentence;\n" : '')
             . "- " . ($channel === 'email' ? "starts with a greeting and ends with the signature \"{$sender}\"." : "is a WhatsApp message: no signature block, at most one short greeting.");
-        $user = "Business: {$company}\nWhat our report found on their website: " . ($facts ?: 'not available') . "\n\n"
+        $user = "Business: {$company}\n" . ($custom ? 'What we noticed about them: ' : 'What our report found on their website: ') . ($facts ?: 'not available') . "\n\n"
             . "Our message to them:\n" . Str::limit($this->clean($ours), 900) . "\n\nTheir reply:\n" . Str::limit($theirs, 1500);
         $schema = ['type' => 'object', 'properties' => ['action' => ['type' => 'string', 'enum' => ['reply', 'human', 'none']],
             'reply' => ['type' => 'string'], 'reason' => ['type' => 'string']], 'required' => ['action', 'reply', 'reason'], 'additionalProperties' => false];
@@ -370,8 +372,12 @@ class AutoReplier
         $lines = [($first !== '' ? "Hi {$first}, " : 'Hi, ') . ($late ? 'sorry for the slow reply, and thank you for your message!' : 'thank you for your reply!')];
         $lines[] = match (true) {
             (bool) preg_match('/\b(price|pricing|prices|cost|costs|charges|rates|quote|quotation|budget|how much|fee|fees)\b/u', $said) => 'The price depends on what ' . ($company ?: 'you') . ' needs. A short call is enough for me to send you an exact quote the same day.',
-            (bool) preg_match('/\b(details|detail|more info|information|explain|portfolio|samples?|examples?)\b/u', $said) => 'Happy to explain. I can walk you through the report and show you examples of similar work.',
-            default => 'I would be glad to walk you through the website report' . ($company ? " for {$company}" : '') . '.',
+            (bool) preg_match('/\b(details|detail|more info|information|explain|portfolio|samples?|examples?)\b/u', $said) => \App\Support\OfferCatalog::isCustom()
+                ? 'Happy to explain. I can walk you through how it works and show you examples.'
+                : 'Happy to explain. I can walk you through the report and show you examples of similar work.',
+            default => \App\Support\OfferCatalog::isCustom()
+                ? 'I would be glad to tell you more about how we can help' . ($company ? " {$company}" : '') . '.'
+                : 'I would be glad to walk you through the website report' . ($company ? " for {$company}" : '') . '.',
         };
         $lines[] = $link !== '' ? "You can pick a time for a 15-minute call here: {$link}" : 'When would suit you for a 15-minute call?';
         if ($channel === 'email') {

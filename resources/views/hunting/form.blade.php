@@ -4,7 +4,7 @@
 @php
     $csv = fn($f) => old($f, implode(', ', $icp->list($f)));
     $sel = fn($f) => (array) old($f, $icp->{$f} ?? []);
-    $services = config('leadpilot.services');
+    $services = \App\Support\OfferCatalog::definitions();
 @endphp
 <div class="mb-4">
     <h3 class="fw-bold mb-1">{{ $icp->exists ? 'Edit' : 'New' }} Ideal Customer Profile</h3>

@@ -15,7 +15,7 @@ class ServiceCatalog
 
     public static function all(): array
     {
-        return collect(config('leadpilot.services'))->map(fn ($d) => $d['label'])->all() + self::EXTRA;
+        return collect(OfferCatalog::definitions())->map(fn ($d) => $d['label'])->all() + (OfferCatalog::isCustom() ? [] : self::EXTRA);
     }
 
     public static function normalize(?string $slug): ?string

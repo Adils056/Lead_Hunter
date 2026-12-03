@@ -9,21 +9,23 @@ class AutonomyPolicyService
 {
     public const MODES = ['automatic', 'approval', 'prohibited'];
 
-    protected static ?array $cache = null;
+    /** @var array<int, array> per business: the scheduler and the queue worker serve every business from one process */
+    protected static array $cache = [];
 
     public function all(): array
     {
-        if (static::$cache === null) {
+        $key = (int) app(\App\Support\Tenancy\TenantContext::class)->id();
+        if (!isset(static::$cache[$key])) {
             $modes = config('leadpilot.autonomy_defaults', []);
             foreach (AutonomyPolicy::all() as $p) {
                 if (in_array($p->mode, self::MODES, true)) {
                     $modes[$p->action] = $p->mode;
                 }
             }
-            static::$cache = $modes;
+            static::$cache[$key] = $modes;
         }
 
-        return static::$cache;
+        return static::$cache[$key];
     }
 
     public function mode(string $action): string
@@ -45,11 +47,11 @@ class AutonomyPolicyService
     {
         abort_unless(in_array($mode, self::MODES, true), 422);
         AutonomyPolicy::updateOrCreate(['action' => $action], ['mode' => $mode, 'updated_by' => $userId]);
-        static::$cache = null;
+        static::$cache = [];
     }
 
     public static function flush(): void
     {
-        static::$cache = null;
+        static::$cache = [];
     }
 }

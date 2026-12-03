@@ -37,8 +37,9 @@ class ConversionAssistantService
             return $facts;
         }
         $site = $c->domain ?: ($c->website ? parse_url($c->website, PHP_URL_HOST) : null);
+        $custom = \App\Support\OfferCatalog::isCustom(); // a business that does not sell websites never pitches website findings
 
-        $audit = $c->latestWebsiteAudit;
+        $audit = $custom ? null : $c->latestWebsiteAudit;
         if ($audit && $audit->status === 'completed') {
             $byKeyEarly = collect($audit->issues())->keyBy('key');
             $phr = [
@@ -94,6 +95,14 @@ class ConversionAssistantService
             if ($text) {
                 $facts[] = ['text' => $text, 'source' => 'buying_signal', 'signal_id' => $s->id, 'evidence' => $s->source_url, 'observed' => (string) $s->observed_date];
             }
+        }
+
+        if ($custom && ($industry = trim((string) ($c->industry ?: $lead->industry)))) {
+            // the one thing on record for a prospect found by a target profile: what kind of business it is, and where
+            $kind = mb_strtolower($industry);
+            $facts[] = ['text' => (\App\Support\CompanyName::forEmail($c->name) ?? 'your business') . ' is listed as ' . (preg_match('/^[aeiou]/', $kind) ? 'an' : 'a') . " {$kind}"
+                . ($c->city ? " in {$c->city}" : ''), 'source' => 'directory_listing', 'check' => 'profile_match', 'keys' => ['profile_match'], 'services' => [],
+                'evidence' => $c->source_url, 'observed' => $c->discovery_date?->toDateString()];
         }
 
         return $facts;
@@ -198,6 +207,9 @@ class ConversionAssistantService
     /** One sentence with the private report link, or null when there is no report worth showing (or no public URL). */
     public function reportLine(Lead $lead): ?string
     {
+        if (\App\Support\OfferCatalog::isCustom()) {
+            return null; // the free website report is a web agency's offer
+        }
         $report = $lead->company?->latestWebsiteReport;
         if (!$report || !$report->isShareable() || \App\Models\OutreachSetting::publicUrlIsLocal()) {
             return null;
@@ -210,9 +222,9 @@ class ConversionAssistantService
 
     public function matchFactAndOffer(Lead $lead, array $facts): ?array
     {
-        $approved = (array) \App\Models\OutreachSetting::current()->approved_services;
+        $approved = \App\Support\OfferCatalog::isCustom() ? [] : (array) \App\Models\OutreachSetting::current()->approved_services; // own offers are all approved
         $offers = array_values(array_filter($this->offers->recommend($lead, 8), fn ($o) => !$approved || in_array($o['service'], $approved, true)));
-        $catalog = (array) config('leadpilot.services');
+        $catalog = \App\Support\OfferCatalog::definitions();
         foreach ($facts as $fact) {
             $keys = (array) ($fact['keys'] ?? []);
             $extra = [];
@@ -241,7 +253,7 @@ class ConversionAssistantService
             'https', 'mixed_content' => "'Not secure' warning on your site",
             'robots_noindex', 'meta_description', 'title' => "{$company} in Google results",
             'reachable' => "Your website is down?",
-            'buying_signal' => "Quick idea for {$company}",
+            'buying_signal', 'profile_match' => "Quick idea for {$company}",
             default => "Quick note about {$company}'s website",
         };
     }

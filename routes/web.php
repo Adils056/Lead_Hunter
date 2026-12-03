@@ -185,6 +185,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings/business', [\App\Http\Controllers\BusinessProfileController::class, 'show'])->name('settings.business');
     Route::post('/settings/business', [\App\Http\Controllers\BusinessProfileController::class, 'update'])->name('settings.business.update');
 
+    // What a business sells: the built-in website and software offers, or its own (not for the first business)
+    Route::get('/settings/offers', [\App\Http\Controllers\OfferController::class, 'index'])->name('settings.offers');
+    Route::post('/settings/offers/mode', [\App\Http\Controllers\OfferController::class, 'mode'])->name('settings.offers.mode');
+    Route::post('/settings/offers', [\App\Http\Controllers\OfferController::class, 'store'])->name('settings.offers.store');
+    Route::put('/settings/offers/{offer}', [\App\Http\Controllers\OfferController::class, 'update'])->name('settings.offers.update');
+    Route::delete('/settings/offers/{offer}', [\App\Http\Controllers\OfferController::class, 'destroy'])->name('settings.offers.destroy');
+
     // Mailbox: the e-mail account a business sends from and reads replies in (the first business uses .env)
     Route::get('/settings/mailbox', [\App\Http\Controllers\MailboxController::class, 'show'])->name('settings.mailbox');
     Route::post('/settings/mailbox', [\App\Http\Controllers\MailboxController::class, 'update'])->name('settings.mailbox.update');

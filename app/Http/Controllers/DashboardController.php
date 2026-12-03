@@ -124,7 +124,7 @@ class DashboardController extends Controller
         // Country distribution
         $countriesList = Lead::whereNotNull('country')->distinct()->pluck('country');
         // value = the service key stored on leads, label = its name (the filter used to send the label and match nothing)
-        $servicesList = collect(config('leadpilot.services'))->map(fn ($d) => $d['label'])->all();
+        $servicesList = collect(\App\Support\OfferCatalog::definitions())->map(fn ($d) => $d['label'])->all();
 
         // Recent Activity & Signals
         $recentSignals = BuyingSignal::with('company')->latest()->limit(5)->get();

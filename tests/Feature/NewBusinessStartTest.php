@@ -122,8 +122,8 @@ class NewBusinessStartTest extends TestCase
         $admin = User::withoutGlobalScope('tenant')->where('email', 'ann@acme.test')->firstOrFail();
 
         $steps = $this->as($acme->id, fn () => Onboarding::steps());
-        $this->assertSame([false, false, false, false], array_column($steps, 'done'));
-        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Get started')->assertSee('Connect your mailbox')->assertSee('0 of 4 done');
+        $this->assertSame([false, false, false, false, false], array_column($steps, 'done'));
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Get started')->assertSee('Connect your mailbox')->assertSee('0 of 5 done');
 
         // fill in the profile, switch a profile on, go live: those steps tick; the mailbox is still open
         $this->actingAs($admin)->post('/settings/business', ['name' => 'Acme Realty', 'sender_name' => 'Ann', 'website' => 'https://acme.test']);
@@ -131,9 +131,10 @@ class NewBusinessStartTest extends TestCase
             IcpProfile::first()->update(['is_active' => true]);
             OutreachSetting::current()->update(['mode' => 'live']);
         });
-        $this->assertSame([true, false, true, true], array_column($this->as($acme->id, fn () => Onboarding::steps()), 'done'));
-        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('3 of 4 done');
+        $this->assertSame([true, false, false, true, true], array_column($this->as($acme->id, fn () => Onboarding::steps()), 'done'));
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('3 of 5 done');
 
+        $this->actingAs($admin)->post('/settings/offers/mode', ['mode' => 'web'])->assertRedirect(); // chose the built-in offers
         $i = new Integration(['provider' => 'mailbox', 'name' => 'Mailbox']);
         $this->as($acme->id, function () use ($i) {
             $i->status = 'verified';
