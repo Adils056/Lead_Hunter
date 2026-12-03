@@ -37,8 +37,9 @@ class ConversionAssistantService
             return $facts;
         }
         $site = $c->domain ?: ($c->website ? parse_url($c->website, PHP_URL_HOST) : null);
+        $custom = \App\Support\OfferCatalog::isCustom(); // a business that does not sell websites never pitches website findings
 
-        $audit = $c->latestWebsiteAudit;
+        $audit = $custom ? null : $c->latestWebsiteAudit;
         if ($audit && $audit->status === 'completed') {
             $byKeyEarly = collect($audit->issues())->keyBy('key');
             $phr = [
@@ -96,6 +97,14 @@ class ConversionAssistantService
             }
         }
 
+        if ($custom && ($industry = trim((string) ($c->industry ?: $lead->industry)))) {
+            // the one thing on record for a prospect found by a target profile: what kind of business it is, and where
+            $kind = mb_strtolower($industry);
+            $facts[] = ['text' => (\App\Support\CompanyName::forEmail($c->name) ?? 'your business') . ' is listed as ' . (preg_match('/^[aeiou]/', $kind) ? 'an' : 'a') . " {$kind}"
+                . ($c->city ? " in {$c->city}" : ''), 'source' => 'directory_listing', 'check' => 'profile_match', 'keys' => ['profile_match'], 'services' => [],
+                'evidence' => $c->source_url, 'observed' => $c->discovery_date?->toDateString()];
+        }
+
         return $facts;
     }
 
@@ -117,7 +126,7 @@ class ConversionAssistantService
 
     public function draftFirstEmail(Lead $lead, bool $allowAi = true): array
     {
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
         $limit = (int) config('leadpilot.outreach.max_words_first_email', 80);
         $c = $lead->company;
         $facts = $this->facts($lead);
@@ -198,6 +207,9 @@ class ConversionAssistantService
     /** One sentence with the private report link, or null when there is no report worth showing (or no public URL). */
     public function reportLine(Lead $lead): ?string
     {
+        if (\App\Support\OfferCatalog::isCustom()) {
+            return null; // the free website report is a web agency's offer
+        }
         $report = $lead->company?->latestWebsiteReport;
         if (!$report || !$report->isShareable() || \App\Models\OutreachSetting::publicUrlIsLocal()) {
             return null;
@@ -210,9 +222,9 @@ class ConversionAssistantService
 
     public function matchFactAndOffer(Lead $lead, array $facts): ?array
     {
-        $approved = (array) \App\Models\OutreachSetting::current()->approved_services;
+        $approved = \App\Support\OfferCatalog::isCustom() ? [] : (array) \App\Models\OutreachSetting::current()->approved_services; // own offers are all approved
         $offers = array_values(array_filter($this->offers->recommend($lead, 8), fn ($o) => !$approved || in_array($o['service'], $approved, true)));
-        $catalog = (array) config('leadpilot.services');
+        $catalog = \App\Support\OfferCatalog::definitions();
         foreach ($facts as $fact) {
             $keys = (array) ($fact['keys'] ?? []);
             $extra = [];
@@ -241,7 +253,7 @@ class ConversionAssistantService
             'https', 'mixed_content' => "'Not secure' warning on your site",
             'robots_noindex', 'meta_description', 'title' => "{$company} in Google results",
             'reachable' => "Your website is down?",
-            'buying_signal' => "Quick idea for {$company}",
+            'buying_signal', 'profile_match' => "Quick idea for {$company}",
             default => "Quick note about {$company}'s website",
         };
     }
@@ -249,7 +261,7 @@ class ConversionAssistantService
     protected function aiPolish(string $greeting, array $facts, array $offer, string $cta, int $limit): ?array
     {
         $allowedFacts = array_map(fn ($f) => $f['text'], array_slice($facts, 0, 2));
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
         // No personal data leaves the system: the greeting (may contain a name) is a placeholder.
         $res = app(LlmClient::class)->json(
             "You write short, plain, friendly B2B cold emails. Use ONLY the facts provided; do not add any other claim, number, statistic, client name or promise. Under {$limit} words. No buzzwords, no flattery, no exclamation marks. Start the body with the literal token {{GREETING}} and end with the exact call-to-action and signature given. Return JSON {\"subject\": string, \"body\": string}.",
@@ -415,7 +427,7 @@ class ConversionAssistantService
     protected function words(string $body, bool $excludeSignature = false): int
     {
         if ($excludeSignature) {
-            $agency = config('leadpilot.agency');
+            $agency = \App\Support\Agency::all();
             $body = str_replace([$agency['sender_name'], $agency['name']], '', $body);
         }
 

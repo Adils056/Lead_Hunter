@@ -25,13 +25,14 @@ class Tenant extends Model
         'notification_deliveries', 'outreach_settings', 'proposal_drafts', 'radar_items', 'scoring_settings',
         'search_arms', 'spend_budgets', 'suppressions', 'tasks', 'usage_logs', 'users', 'website_audits',
         'website_reports', 'whatsapp_inbound_messages', 'whatsapp_messages', 'whatsapp_replies', 'whatsapp_templates',
-        'workflow_controls',
+        'workflow_controls', 'offers',
     ];
 
-    protected $fillable = ['name', 'slug', 'status', 'plan', 'limits', 'owner_email', 'trial_ends_at', 'paid_until', 'notes'];
+    protected $fillable = ['name', 'slug', 'status', 'plan', 'limits', 'profile', 'owner_email', 'trial_ends_at', 'paid_until', 'notes'];
 
     protected $casts = [
         'limits' => 'array',
+        'profile' => 'array',
         'trial_ends_at' => 'datetime',
         'paid_until' => 'datetime',
     ];
@@ -39,10 +40,33 @@ class Tenant extends Model
     /** @var array<int, ?int> per-request memo of each business's e-mails-per-day cap */
     protected static array $dailyCaps = [];
 
+    /** @var array<int, array{name: string, profile: array}> per-request memo of each business's name and identity */
+    protected static array $profiles = [];
+
+    /** @return array{name: string, profile: array} */
+    public static function identity(?int $tenantId): array
+    {
+        if (!$tenantId) {
+            return ['name' => '', 'profile' => []];
+        }
+        if (!isset(static::$profiles[$tenantId])) {
+            $t = static::find($tenantId);
+            static::$profiles[$tenantId] = ['name' => (string) $t?->name, 'profile' => (array) ($t?->profile ?? [])];
+        }
+
+        return static::$profiles[$tenantId];
+    }
+
     protected static function booted(): void
     {
-        static::saved(fn () => static::$dailyCaps = []);
-        static::deleted(fn () => static::$dailyCaps = []);
+        static::saved(function () {
+            static::$dailyCaps = [];
+            static::$profiles = [];
+        });
+        static::deleted(function () {
+            static::$dailyCaps = [];
+            static::$profiles = [];
+        });
     }
 
     /** The plan's e-mails-per-day cap for a business, or null when it has none (the first business, or no limit set). */

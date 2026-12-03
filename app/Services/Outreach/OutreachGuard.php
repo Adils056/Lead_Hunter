@@ -25,6 +25,9 @@ class OutreachGuard
             // test (Settings → Mailbox): nothing is ever sent in another business's name.
             return 'This business has not connected a tested mailbox yet (Settings → Mailbox), so nothing is e-mailed in its name.';
         }
+        if ($missing = \App\Support\Agency::missing()) {
+            return 'Fill in Settings → Business profile (' . implode(', ', $missing) . '): it signs every e-mail, so nothing is sent without it.';
+        }
         if ($s->isDryRun()) {
             return 'System is in DRY-RUN mode: no email is sent to prospects (switch mode in Settings → Outreach Engine).';
         }

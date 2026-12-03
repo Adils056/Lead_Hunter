@@ -48,10 +48,10 @@ class WhatsappTemplate extends Model
             'company' => CompanyName::forEmail($c?->name) ?? ($c?->domain ?: 'your business'),
             'finding' => $facts[0]['text'] ?? 'a few quick wins on your website',
             'service' => \App\Support\ServiceCatalog::label(($lead->relevant_services ?? [])[0] ?? null) ?: 'your project',
-            'sender' => config('leadpilot.agency.sender_name'),
-            'agency' => config('leadpilot.agency.name'),
+            'sender' => \App\Support\Agency::get('sender_name'),
+            'agency' => \App\Support\Agency::get('name'),
             'phone' => $settings->contact_phone ?: '',
-            'booking_url' => \App\Support\BookingLink::for($lead) ?: config('leadpilot.agency.website'),
+            'booking_url' => \App\Support\BookingLink::for($lead) ?: \App\Support\Agency::get('website'),
         ];
         $text = preg_replace_callback('/\{(' . implode('|', self::PLACEHOLDERS) . ')\}/', fn ($m) => (string) $values[$m[1]], $this->body);
 

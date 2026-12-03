@@ -58,7 +58,7 @@ class OutreachSetting extends Model
     /** The one next step every email ends with. $auditFinding: the email opens with a website finding ("3 fixes" offer). */
     public function ctaLine(bool $auditFinding): string
     {
-        $booking = $this->booking_url ?: config('leadpilot.agency.booking_url');
+        $booking = $this->booking_url ?: \App\Support\Agency::get('booking_url');
         $reply = $auditFinding ? 'Want me to send the 3 fixes I would make first? No charge.' : 'Open to a short call to see if it fits? No obligation.';
 
         return match ($this->cta_type ?? 'reply') {
@@ -73,7 +73,7 @@ class OutreachSetting extends Model
     /** Sender, company, and the phone number when set, so every email carries a direct contact. */
     public function signature(): string
     {
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
 
         return trim(implode("\n", array_filter([$agency['sender_name'], $agency['name'], $this->contact_phone])));
     }

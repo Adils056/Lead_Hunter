@@ -52,6 +52,6 @@ class WhatsappChatLink
 
     protected static function sender(): string
     {
-        return trim((string) config('leadpilot.agency.sender_name')) ?: 'there';
+        return trim((string) \App\Support\Agency::get('sender_name')) ?: 'there';
     }
 }

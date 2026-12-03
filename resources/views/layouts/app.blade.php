@@ -460,6 +460,16 @@
                 <i class="bi bi-robot"></i>
                 <span>Outreach Engine</span>
             </a>
+            @unless(app(\App\Support\Tenancy\TenantContext::class)->isDefault())
+            <a href="{{ route('settings.offers') }}" class="nav-link-custom {{ request()->routeIs('settings.offers*') ? 'active' : '' }}">
+                <i class="bi bi-bag-check"></i>
+                <span>What you sell</span>
+            </a>
+            @endunless
+            <a href="{{ route('settings.business') }}" class="nav-link-custom {{ request()->routeIs('settings.business*') ? 'active' : '' }}">
+                <i class="bi bi-building"></i>
+                <span>Business profile</span>
+            </a>
             <a href="{{ route('settings.mailbox') }}" class="nav-link-custom {{ request()->routeIs('settings.mailbox*') ? 'active' : '' }}">
                 <i class="bi bi-envelope-at"></i>
                 <span>Mailbox</span>

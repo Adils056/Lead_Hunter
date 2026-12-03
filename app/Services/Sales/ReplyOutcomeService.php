@@ -166,7 +166,7 @@ class ReplyOutcomeService
         $booking = \App\Support\BookingLink::for($lead, 'email');
         $times = $booking ? "You can pick any time that suits you here: {$booking}" : "Would any of these work?\n" . $slotsSvc->formatted($slotsSvc->slots());
         $name = $lead->contact_status === 'identified' && $lead->first_name ? $lead->first_name : 'there';
-        $body = "Hi {$name},\n\nThanks for getting back to me. {$times}\n\nIf none fit, just suggest a time.\n\n" . config('leadpilot.agency.sender_name');
+        $body = "Hi {$name},\n\nThanks for getting back to me. {$times}\n\nIf none fit, just suggest a time.\n\n" . \App\Support\Agency::get('sender_name');
 
         if ($mode === 'automatic') {
             try {

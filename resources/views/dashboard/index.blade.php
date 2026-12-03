@@ -3,6 +3,7 @@
 @section('title', 'Executive Sales Dashboard')
 
 @section('content')
+@include('partials.onboarding')
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
     <div>
         <h3 class="fw-bold mb-1">Executive Sales Intelligence</h3>

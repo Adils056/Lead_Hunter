@@ -14,7 +14,7 @@ class OfferRecommender
     /** @return array<int, array{service:string,label:string,pitch:string,score:float,evidence:array,typical_value_usd:array}> */
     public function recommend(Lead $lead, int $max = 3): array
     {
-        $catalog = config('leadpilot.services');
+        $catalog = \App\Support\OfferCatalog::definitions();
         $company = $lead->company;
         $cand = [];
         $add = function (string $svc, float $w, string $evidence) use (&$cand, $catalog) {
@@ -27,6 +27,15 @@ class OfferRecommender
                 $cand[$svc]['evidence'][] = $evidence;
             }
         };
+
+        // 0. A business that sells its own things (custom offers): the prospect is listed as the kind of business the offer fits
+        if (\App\Support\OfferCatalog::isCustom() && $company && ($industry = trim((string) ($company->industry ?: $lead->industry)))) {
+            foreach (\App\Models\Offer::where('is_active', true)->get() as $offer) {
+                if ($offer->fits($industry)) {
+                    $add($offer->slug, 3, "Listed as {$industry}" . ($company->city ? " in {$company->city}" : ''));
+                }
+            }
+        }
 
         // 1. Website audit opportunities (strongest: directly observed)
         $audit = $company?->latestWebsiteAudit;
