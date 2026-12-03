@@ -2,12 +2,11 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    // No WithoutModelEvents here: rows must get their tenant_id from the model's creating event (see BelongsToTenant).
 
     /**
      * Seed the application's database.

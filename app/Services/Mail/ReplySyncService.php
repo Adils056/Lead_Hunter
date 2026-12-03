@@ -34,6 +34,11 @@ class ReplySyncService
     public function sync(int $max = 50): array
     {
         $out = ['fetched' => 0, 'replies' => 0, 'bounces' => 0, 'ignored' => 0, 'error' => null];
+        if (!app(\App\Support\Tenancy\TenantContext::class)->isDefault()) {
+            $out['error'] = 'This business has not connected its own mailbox yet.'; // the .env mailbox belongs to the first business
+
+            return $out;
+        }
         if (!$this->isConfigured()) {
             $out['error'] = 'IMAP not configured (set IMAP_ENABLED=true and IMAP_PASSWORD = Gmail App Password).';
 

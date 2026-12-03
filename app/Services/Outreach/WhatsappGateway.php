@@ -13,6 +13,9 @@ class WhatsappGateway
     public function isConfigured(): bool
     {
         $c = (array) config('leadpilot.whatsapp.ezimk', []);
+        if (!app(\App\Support\Tenancy\TenantContext::class)->isDefault()) {
+            return false; // the gateway keys are the install's own number: other businesses have none of their own yet
+        }
 
         return !empty($c['url']) && !empty($c['appkey']) && !empty($c['authkey']);
     }

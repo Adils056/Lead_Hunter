@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class DataProvenance extends Model
 {
+    use BelongsToTenant;
     protected $table = 'data_provenance';
 
     protected $fillable = [

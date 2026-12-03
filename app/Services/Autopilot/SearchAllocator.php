@@ -84,6 +84,7 @@ class SearchAllocator
     public function ignoredByArm(): array
     {
         return DB::table('leads')->join('companies', 'companies.id', '=', 'leads.company_id')
+            ->when(app(\App\Support\Tenancy\TenantContext::class)->id(), fn ($q, $t) => $q->where('leads.tenant_id', $t)) // raw query: no model scope
             ->whereNotNull('leads.icp_profile_id')->whereNotNull('companies.source_provider')
             ->whereExists(fn ($q) => $q->from('campaign_recipients')->whereColumn('campaign_recipients.lead_id', 'leads.id')
                 ->where('campaign_recipients.sequence_step', 1)->whereNotNull('campaign_recipients.sent_at')

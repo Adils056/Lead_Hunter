@@ -23,7 +23,10 @@ class OutreachMailer
 
     public static function unsubscribeUrl(string $email): string
     {
-        return route('campaigns.unsubscribe', ['email' => strtolower(trim($email)), 'token' => self::unsubscribeToken($email)]);
+        $tenants = app(\App\Support\Tenancy\TenantContext::class);
+
+        return route('campaigns.unsubscribe', ['email' => strtolower(trim($email)), 'token' => self::unsubscribeToken($email)]
+            + ($tenants->isDefault() ? [] : ['t' => $tenants->id()])); // links sent before SaaS have no t: the first business
     }
 
     /** "<a@x> <b@x>" (or bare ids) + the parent -> unique bare ids, oldest first. Fixes touch 3+ (RFC 2822 addr-spec error). */

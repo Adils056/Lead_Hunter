@@ -173,6 +173,11 @@ Route::middleware(['auth'])->group(function () {
     // automatic answers to prospects' replies: what was answered, left to a person, skipped or not sent
     Route::get('/auto-replies', [\App\Http\Controllers\AutoReplyController::class, 'index'])->name('auto-replies.index');
 
+    // SaaS owner only (403 for everyone else): the businesses that use LeadPilot
+    Route::get('/tenants', [\App\Http\Controllers\TenantController::class, 'index'])->name('tenants.index');
+    Route::post('/tenants', [\App\Http\Controllers\TenantController::class, 'store'])->name('tenants.store');
+    Route::put('/tenants/{tenant}', [\App\Http\Controllers\TenantController::class, 'update'])->name('tenants.update');
+
     Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');
     Route::post('/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'readAll'])->name('notifications.read-all');

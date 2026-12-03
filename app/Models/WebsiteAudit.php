@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WebsiteAudit extends Model
 {
+    use BelongsToTenant;
     protected $fillable = [
         'company_id', 'url', 'final_url', 'status', 'http_status', 'response_time_ms', 'page_size_bytes',
         'opportunity_score', 'checks', 'technologies', 'contacts_found', 'opportunities', 'pagespeed',

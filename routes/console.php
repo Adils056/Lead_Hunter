@@ -10,6 +10,30 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
+
+/*
+| SaaS: tenant work runs once for every active tenant (business). tenantSchedule('leadpilot:x --limit=5') is
+| Schedule::command() for each tenant in turn: it runs `leadpilot:each-tenant 'leadpilot:x --limit=5'`, which calls the
+| command with --tenant=ID. With one tenant (Eziline only) nothing changes.
+*/
+if (!function_exists('tenantSchedule')) {
+    function tenantSchedule(string $command)
+    {
+        return Schedule::command('leadpilot:each-tenant', [$command]);
+    }
+}
+
+Artisan::command('leadpilot:each-tenant {run : The command line to run for every active tenant}', function () {
+    $line = (string) $this->argument('run');
+    $exit = 0;
+    foreach (\App\Models\Tenant::scheduledIds() as $id) {
+        $this->line("== tenant {$id}: {$line}");
+        $exit |= (int) app(\App\Support\Tenancy\TenantContext::class)->run($id, fn () => Artisan::call($line . ' --tenant=' . $id, [], $this->output));
+    }
+
+    return $exit;
+})->purpose('Run one command for every active tenant (used by the scheduler)');
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
@@ -267,8 +291,8 @@ Artisan::command('leadpilot:autonomous-cycle', function (
 */
 // v4: superseded by AutopilotCycleJob (policy, approvals, budgets, incidents). Command kept for manual use.
 // Schedule::command('leadpilot:autonomous-cycle')->everyFifteenMinutes()->withoutOverlapping();
-Schedule::command('leadpilot:dispatch-campaigns')->everyTenMinutes()->withoutOverlapping(15); // a lock left by a killed run expires (default is 24 h)
-Schedule::command('leadpilot:score-leads')->hourly()->withoutOverlapping(60);
+tenantSchedule('leadpilot:dispatch-campaigns')->everyTenMinutes()->withoutOverlapping(15); // a lock left by a killed run expires (default is 24 h)
+tenantSchedule('leadpilot:score-leads')->hourly()->withoutOverlapping(60);
 // v4: discovery is allocated by the autopilot (SearchAllocator); manual: php artisan leadpilot:discover
 // Schedule::command('leadpilot:discover')->twiceDaily(9, 15)->withoutOverlapping();
 
@@ -782,7 +806,7 @@ Artisan::command('leadpilot:places-purge {--days= : Override retention days}', f
     $this->info("Purged {$purged} Google Places field value(s) older than {$days} days (place_id kept).");
 })->purpose('Enforce Google Places content retention');
 
-Schedule::command('leadpilot:places-purge')->dailyAt('03:10')->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
+tenantSchedule('leadpilot:places-purge')->dailyAt('03:10')->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
 
 Artisan::command('leadpilot:go-autonomous {--live : Also switch outreach mode to live (otherwise it stays as it is)}', function (\App\Services\Hunting\AutoMarketService $market, \App\Services\Autopilot\AutonomyPolicyService $policy) {
     // One switch for "find the market, qualify, and send on its own", with the guardrails kept on.
@@ -980,8 +1004,9 @@ Artisan::command('leadpilot:validate-live {--icp= : ICP id (default: first activ
 
 // ---- v4 schedule (business timezone)
 Schedule::command('leadpilot:heartbeat')->everyMinute()->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
-Schedule::job(new \App\Jobs\AutopilotCycleJob())->everyFifteenMinutes()->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(20); // shared hosting may kill a run: its lock must not stop autopilot for a day
-Schedule::command('leadpilot:approvals-escalate')->everyThirtyMinutes()->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
+// dispatched at once (not via dispatch(), whose pending dispatch would only fire after the tenant is switched back)
+Schedule::call(function () { foreach (\App\Models\Tenant::scheduledIds() as $id) { app(\App\Support\Tenancy\TenantContext::class)->run($id, fn () => app(\Illuminate\Contracts\Bus\Dispatcher::class)->dispatch(new \App\Jobs\AutopilotCycleJob())); } })->name('autopilot-cycle')->everyFifteenMinutes()->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(20); // shared hosting may kill a run: its lock must not stop autopilot for a day
+tenantSchedule('leadpilot:approvals-escalate')->everyThirtyMinutes()->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
 
 Artisan::command('leadpilot:setup', function (\App\Services\Autopilot\HealthService $health) {
     foreach ($health->applyDefaults() as $line) {
@@ -1040,32 +1065,32 @@ Artisan::command('leadpilot:overture-warm {--city=* : "City, Country" to downloa
     return 0;
 })->purpose('Download Overture places for the searched cities ahead of time (once per monthly release)');
 
-Schedule::command('leadpilot:find-websites --limit=80 --seconds=900')->dailyAt('02:30')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(30)->runInBackground();
-Schedule::command('leadpilot:english-names --limit=100 --seconds=420')->dailyAt('02:55')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
-Schedule::command('leadpilot:find-people --limit=150 --seconds=900')->dailyAt('03:10')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(30)->runInBackground();
+tenantSchedule('leadpilot:find-websites --limit=80 --seconds=900')->dailyAt('02:30')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(30)->runInBackground();
+tenantSchedule('leadpilot:english-names --limit=100 --seconds=420')->dailyAt('02:55')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
+tenantSchedule('leadpilot:find-people --limit=150 --seconds=900')->dailyAt('03:10')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(30)->runInBackground();
 // Discovery adds more shared-inbox companies a day than one nightly run can read; three short daytime runs keep the
 // unaudited backlog shrinking (each audit is how an owner's name, website gaps and the first-line evidence are found).
 foreach (['09:10', '15:10', '21:10'] as $at) {
-    Schedule::command('leadpilot:find-people --limit=60 --seconds=540')->dailyAt($at)->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
+    tenantSchedule('leadpilot:find-people --limit=60 --seconds=540')->dailyAt($at)->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
 }
 // one more try for messages lost to a passing mail-server or WhatsApp-gateway fault (see RetryFailedSendsCommand)
-Schedule::command('leadpilot:retry-failed')->hourlyAt(25)->withoutOverlapping(30)->runInBackground();
+tenantSchedule('leadpilot:retry-failed')->hourlyAt(25)->withoutOverlapping(30)->runInBackground();
 // every morning except Sunday: who is waiting for an answer from us, to the team on WhatsApp / e-mail
-Schedule::command('leadpilot:waiting-digest')->days([1, 2, 3, 4, 5, 6])->at('09:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
+tenantSchedule('leadpilot:waiting-digest')->days([1, 2, 3, 4, 5, 6])->at('09:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
 // every hour in office hours: a reply left 24 h without an answer is escalated once (LEADPILOT_ESCALATE_TO, else admins)
-Schedule::command('leadpilot:escalate-waiting')->days([1, 2, 3, 4, 5, 6])->hourlyAt(50)->between('9:00', '20:00')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(30);
+tenantSchedule('leadpilot:escalate-waiting')->days([1, 2, 3, 4, 5, 6])->hourlyAt(50)->between('9:00', '20:00')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(30);
 // Calendly bookings become meetings on their leads (stage, stopped follow-ups, tasks, alerts); nothing without CALENDLY_TOKEN
 // prospects who replied get an answer within minutes (only when the policy reply.auto_respond is automatic)
-Schedule::command('leadpilot:auto-reply')->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
-Schedule::command('leadpilot:calendly-sync')->everyTenMinutes()->withoutOverlapping(15)->runInBackground();
-Schedule::command('leadpilot:whatsapp-outreach')->everyThirtyMinutes()->withoutOverlapping(25)->runInBackground();
-Schedule::command('leadpilot:build-reports --limit=25 --seconds=420')->dailyAt('05:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
-Schedule::command('leadpilot:build-reports --limit=15 --seconds=300')->dailyAt('12:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
-Schedule::command('leadpilot:address-inboxes')->dailyAt('04:50')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
-Schedule::command('leadpilot:find-emails --limit=60 --seconds=600')->dailyAt('03:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(20)->runInBackground();
+tenantSchedule('leadpilot:auto-reply')->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
+tenantSchedule('leadpilot:calendly-sync')->everyTenMinutes()->withoutOverlapping(15)->runInBackground();
+tenantSchedule('leadpilot:whatsapp-outreach')->everyThirtyMinutes()->withoutOverlapping(25)->runInBackground();
+tenantSchedule('leadpilot:build-reports --limit=25 --seconds=420')->dailyAt('05:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
+tenantSchedule('leadpilot:build-reports --limit=15 --seconds=300')->dailyAt('12:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
+tenantSchedule('leadpilot:address-inboxes')->dailyAt('04:50')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
+tenantSchedule('leadpilot:find-emails --limit=60 --seconds=600')->dailyAt('03:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(20)->runInBackground();
 // second pass for decision-makers that daytime audits (autopilot, website finder) put on the record
-Schedule::command('leadpilot:find-emails --limit=40 --seconds=420')->dailyAt('14:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
-Schedule::command('leadpilot:radar --days=3')->cron('17 */2 * * *')->withoutOverlapping(10)->runInBackground();
-Schedule::command('leadpilot:fresh-businesses')->dailyAt('05:10')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(30)->runInBackground();
-Schedule::command('leadpilot:weekly-review')->weeklyOn(1, '09:20')->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
-Schedule::command('leadpilot:overture-warm')->dailyAt('04:20')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(180)->runInBackground();
+tenantSchedule('leadpilot:find-emails --limit=40 --seconds=420')->dailyAt('14:40')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(15)->runInBackground();
+tenantSchedule('leadpilot:radar --days=3')->cron('17 */2 * * *')->withoutOverlapping(10)->runInBackground();
+tenantSchedule('leadpilot:fresh-businesses')->dailyAt('05:10')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(30)->runInBackground();
+tenantSchedule('leadpilot:weekly-review')->weeklyOn(1, '09:20')->timezone(config('leadpilot.timezone', 'Asia/Karachi'));
+tenantSchedule('leadpilot:overture-warm')->dailyAt('04:20')->timezone(config('leadpilot.timezone', 'Asia/Karachi'))->withoutOverlapping(180)->runInBackground();

@@ -28,7 +28,7 @@ class PerformanceReport
         $replies = InboundReply::where('received_at', '>=', $from)->get();
         $positiveLeadIds = $replies->filter(fn ($r) => in_array($r->category ?? $r->classification, self::POSITIVE, true))->pluck('lead_id')->unique();
         $sentLeadIds = CampaignRecipient::whereNotNull('sent_at')->where('sent_at', '>=', $from)->pluck('lead_id')->unique();
-        $meetingLeadIds = DB::table('meetings')->where('created_at', '>=', $from)->pluck('lead_id')->unique();
+        $meetingLeadIds = DB::table('meetings')->when(app(\App\Support\Tenancy\TenantContext::class)->id(), fn ($q, $t) => $q->where('tenant_id', $t))->where('created_at', '>=', $from)->pluck('lead_id')->unique();
         // won = a won deal or a lead marked won in the CRM (same rule as leadpilot:sales-report); older deals have no closed_at
         $wonLeadIds = Deal::whereIn('stage', ['won', 'closed_won'])->whereNotNull('lead_id')
             ->where(fn ($q) => $q->where('closed_at', '>=', $from)->orWhere(fn ($w) => $w->whereNull('closed_at')->where('updated_at', '>=', $from)))

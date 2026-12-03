@@ -112,6 +112,7 @@ class WinChance
             ->pluck('category', 'lead_id');
         $rows = DB::table('campaign_recipients as r')->join('leads as l', 'l.id', '=', 'r.lead_id')
             ->whereNotNull('r.sent_at')->whereNotNull('l.win_segment')
+            ->when(app(\App\Support\Tenancy\TenantContext::class)->id(), fn ($q, $t) => $q->where('l.tenant_id', $t)) // raw query: no model scope
             ->select('l.id', 'l.win_segment', DB::raw('min(r.sent_at) as first_sent'))->groupBy('l.id', 'l.win_segment')->get();
 
         $out = [];

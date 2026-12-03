@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WhatsappMessage extends Model
 {
+    use BelongsToTenant;
     protected $fillable = ['lead_id', 'company_id', 'to_number', 'number_source', 'body', 'file_url', 'status', 'attempts', 'provider_response', 'sent_at'];
 
     protected function casts(): array
