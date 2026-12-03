@@ -13,6 +13,21 @@ class Tenant extends Model
 {
     public const STATUSES = ['active', 'trial', 'suspended'];
 
+    /**
+     * Every table whose rows belong to one business (they have a tenant_id). Removing a business deletes exactly these.
+     * A test checks that every model using BelongsToTenant is listed here.
+     */
+    public const OWNED_TABLES = [
+        'ai_providers', 'approval_events', 'approval_requests', 'audit_logs', 'auto_replies', 'autonomy_policies',
+        'buying_signals', 'campaigns', 'campaign_recipients', 'companies', 'consent_records', 'data_provenance', 'deals',
+        'discovery_runs', 'email_logs', 'email_templates', 'enrichment_records', 'icp_profiles', 'inbound_replies',
+        'incidents', 'integrations', 'integration_sync_logs', 'leads', 'lead_scores', 'mailbox_cursors', 'meetings',
+        'notification_deliveries', 'outreach_settings', 'proposal_drafts', 'radar_items', 'scoring_settings',
+        'search_arms', 'spend_budgets', 'suppressions', 'tasks', 'usage_logs', 'users', 'website_audits',
+        'website_reports', 'whatsapp_inbound_messages', 'whatsapp_messages', 'whatsapp_replies', 'whatsapp_templates',
+        'workflow_controls',
+    ];
+
     protected $fillable = ['name', 'slug', 'status', 'plan', 'limits', 'owner_email', 'trial_ends_at', 'paid_until', 'notes'];
 
     protected $casts = [

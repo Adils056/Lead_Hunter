@@ -177,6 +177,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/tenants', [\App\Http\Controllers\TenantController::class, 'index'])->name('tenants.index');
     Route::post('/tenants', [\App\Http\Controllers\TenantController::class, 'store'])->name('tenants.store');
     Route::put('/tenants/{tenant}', [\App\Http\Controllers\TenantController::class, 'update'])->name('tenants.update');
+    Route::post('/tenants/leave', [\App\Http\Controllers\TenantController::class, 'leave'])->name('tenants.leave');
+    Route::post('/tenants/{tenant}/enter', [\App\Http\Controllers\TenantController::class, 'enter'])->name('tenants.enter');
+    Route::delete('/tenants/{tenant}', [\App\Http\Controllers\TenantController::class, 'destroy'])->name('tenants.destroy');
+
+    // Team: an admin adds and manages the people of their own business (a super admin inside a business can too)
+    Route::get('/team', [\App\Http\Controllers\TeamController::class, 'index'])->name('team.index');
+    Route::post('/team', [\App\Http\Controllers\TeamController::class, 'store'])->name('team.store');
+    Route::put('/team/{member}', [\App\Http\Controllers\TeamController::class, 'update'])->name('team.update');
+    Route::delete('/team/{member}', [\App\Http\Controllers\TeamController::class, 'destroy'])->name('team.destroy');
 
     Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');

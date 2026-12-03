@@ -136,7 +136,7 @@
         </button>
     </form>
 
-    @if(config('leadpilot.registration.enabled', true) && !config('leadpilot.registration.key'))
+    @if(config('leadpilot.registration.enabled', true) && !config('leadpilot.registration.key') && !\App\Models\User::withoutGlobalScope('tenant')->exists())
     <div class="text-center small text-muted mb-3">
         New here? <a href="{{ route('register') }}" class="fw-semibold text-decoration-none">Create an account</a>
     </div>

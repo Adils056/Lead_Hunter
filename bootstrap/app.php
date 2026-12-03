@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // SaaS: every web/API request works for one tenant (the logged-in user's, else the default)
         $middleware->web(append: [\App\Http\Middleware\SetTenantContext::class]);
         $middleware->api(append: [\App\Http\Middleware\SetTenantContext::class]);
+        // ... and it must run BEFORE route-model binding, or {lead}, {company}, {member} are looked up in the wrong business
+        $middleware->prependToPriorityList(before: \Illuminate\Routing\Middleware\SubstituteBindings::class, prepend: \App\Http\Middleware\SetTenantContext::class);
         $middleware->validateCsrfTokens(except: [
             'unsubscribe', // RFC 8058 one-click POST from mailbox providers
             'webhooks/*',
