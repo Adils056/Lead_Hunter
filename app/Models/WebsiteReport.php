@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 class WebsiteReport extends Model
 {
+    use BelongsToTenant;
     protected $fillable = ['company_id', 'benchmark', 'solutions', 'ai', 'ai_provider', 'created_by', 'share_token', 'view_count', 'first_viewed_at', 'last_viewed_at'];
 
     protected function casts(): array

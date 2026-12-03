@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RadarItem extends Model
 {
+    use BelongsToTenant;
     public const LEVELS = ['hot' => 'Hot', 'warm' => 'Warm', 'normal' => 'Normal'];
 
     protected $fillable = ['platform', 'external_id', 'buying_signal_id', 'company_id', 'title', 'excerpt', 'url', 'author', 'country', 'category',

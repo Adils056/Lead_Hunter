@@ -30,7 +30,7 @@ class SourceStatusService
             ->select('source_slug', DB::raw('count(*) as runs'), DB::raw('sum(total_found) as found'), DB::raw('sum(new_leads) as new_leads'), DB::raw("sum(case when status = 'completed' then 1 else 0 end) as completed"))
             ->groupBy('source_slug')->get()->keyBy('source_slug');
         $companies = Schema::hasColumn('companies', 'source_provider')
-            ? DB::table('companies')->whereNull('deleted_at')->whereIn('source_provider', $slugs)->select('source_provider', DB::raw('count(*) as n'))->groupBy('source_provider')->pluck('n', 'source_provider')
+            ? DB::table('companies')->when(app(\App\Support\Tenancy\TenantContext::class)->id(), fn ($q, $t) => $q->where('tenant_id', $t))->whereNull('deleted_at')->whereIn('source_provider', $slugs)->select('source_provider', DB::raw('count(*) as n'))->groupBy('source_provider')->pluck('n', 'source_provider')
             : collect();
         $rests = Schema::hasTable('search_arms')
             ? SearchArm::whereIn('source_slug', $slugs)->whereNotNull('exhausted_until')->where('exhausted_until', '>', now())->orderByDesc('exhausted_until')->get()->unique('source_slug')->keyBy('source_slug')

@@ -86,9 +86,9 @@ class AutopilotRunner
                     return 'paused or not automatic';
                 }
                 $done = [];
-                if (config('leadpilot.auto_market.enabled') && !$dryRun && !Cache::has('auto_market_synced')) {
+                if (config('leadpilot.auto_market.enabled') && !$dryRun && !Cache::has('auto_market_synced:' . app(\App\Support\Tenancy\TenantContext::class)->id())) {
                     $sync = app(AutoMarketService::class)->sync();
-                    Cache::put('auto_market_synced', now()->toIso8601String(), now()->addDay());
+                    Cache::put('auto_market_synced:' . app(\App\Support\Tenancy\TenantContext::class)->id(), now()->toIso8601String(), now()->addDay());
                     if ($sync['created']) {
                         $done[] = "Auto Market: {$sync['created']} target profile(s) created";
                     }

@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use App\Support\CompanyName;
 use Illuminate\Database\Eloquent\Model;
 
 /** A WhatsApp message with {placeholders}; filled per lead and opened in WhatsApp for a person to send. */
 class WhatsappTemplate extends Model
 {
+    use BelongsToTenant;
     public const PURPOSES = ['first_contact' => 'First contact', 'follow_up' => 'Follow-up', 'reply' => 'Answer a reply', 'meeting' => 'Meeting / call'];
 
     public const PLACEHOLDERS = ['first_name', 'company', 'finding', 'service', 'sender', 'agency', 'phone', 'booking_url'];

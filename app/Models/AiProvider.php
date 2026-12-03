@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class AiProvider extends Model
 {
+    use BelongsToTenant;
     /** Known services: kind + base URL, so adding one needs only a model name and a key. */
     public const PRESETS = [
         'groq' => ['label' => 'Groq', 'kind' => 'openai', 'base_url' => 'https://api.groq.com/openai/v1'],

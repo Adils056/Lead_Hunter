@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 class ScoringSetting extends Model
 {
+    use BelongsToTenant;
     protected $fillable = ['weights', 'thresholds', 'updated_by'];
 
     /** Per-process cache so batch rescoring doesn't hit the DB for every lead. Cleared on save. */

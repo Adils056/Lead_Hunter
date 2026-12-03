@@ -9,7 +9,8 @@ class CalendlyClient
 {
     public function isConfigured(): bool
     {
-        return trim((string) config('leadpilot.calendly.token')) !== '';
+        // the token is the install's own: another business must not pull the first business's bookings into its leads
+        return app(\App\Support\Tenancy\TenantContext::class)->isDefault() && trim((string) config('leadpilot.calendly.token')) !== '';
     }
 
     protected function get(string $urlOrPath, array $query = []): array

@@ -220,6 +220,12 @@ class CampaignController extends Controller
 
     public function unsubscribe(Request $request)
     {
+        // The link says which business sent it (t); links sent before SaaS have none: the first business.
+        $t = (int) $request->input('t');
+        if ($t > 0 && \App\Models\Tenant::whereKey($t)->exists()) {
+            app(\App\Support\Tenancy\TenantContext::class)->set($t);
+        }
+
         // Laravel already URL-decodes the query; decoding again turns "john+sales@" into "john sales@".
         $raw = \App\Support\Like::term($request->input('email', '')); // '' for array input (?email[]=) instead of a 500
         $candidates = array_unique([$raw, urldecode($raw)]); // v1-v3 links were double-encoded

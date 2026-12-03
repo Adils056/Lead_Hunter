@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 class ApprovalEvent extends Model
 {
+    use BelongsToTenant;
     protected $table = 'approval_events';
     public $timestamps = false;
 

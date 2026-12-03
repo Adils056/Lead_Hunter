@@ -15,9 +15,18 @@ class ReportShareController extends Controller
 {
     protected const BOTS = '/bot|crawl|spider|preview|scanner|safelinks|proofpoint|mimecast|barracuda|headless|python|curl|wget|httpclient|facebookexternalhit|slack|whatsapp|telegram/i';
 
+    /** A visitor is not logged in, so the report's own tenant decides whose data is read (the link's secret token finds it). */
+    protected function report(string $token): WebsiteReport
+    {
+        $report = WebsiteReport::withoutGlobalScope('tenant')->where('share_token', $token)->firstOrFail();
+        app(\App\Support\Tenancy\TenantContext::class)->set($report->tenant_id);
+
+        return $report;
+    }
+
     public function show(string $token)
     {
-        $report = WebsiteReport::where('share_token', $token)->with('company')->firstOrFail();
+        $report = $this->report($token)->load('company');
         abort_unless($report->company, 404);
         $html = view('reports.pdf', app(WebsiteReportController::class)->data($report->company, $report))->render();
         // the same layout as the PDF, made readable on a phone screen (most prospects open it from their mail app)
@@ -39,7 +48,7 @@ class ReportShareController extends Controller
     /** The same report as a PDF, for the WhatsApp attachment. Fetching it is not counted as a view (gateways fetch it). */
     public function pdf(string $token)
     {
-        $report = WebsiteReport::where('share_token', $token)->with('company')->firstOrFail();
+        $report = $this->report($token)->load('company');
         abort_unless($report->company, 404);
 
         return app(WebsiteReportController::class)->pdfResponse($report->company, $report)->header('X-Robots-Tag', 'noindex, nofollow');
@@ -47,7 +56,8 @@ class ReportShareController extends Controller
 
     public function seen(Request $request, string $token)
     {
-        $report = WebsiteReport::where('share_token', $token)->first();
+        $report = WebsiteReport::withoutGlobalScope('tenant')->where('share_token', $token)->first();
+        $report && app(\App\Support\Tenancy\TenantContext::class)->set($report->tenant_id);
         if (!$report || preg_match(self::BOTS, (string) $request->userAgent())) {
             return response()->noContent();
         }

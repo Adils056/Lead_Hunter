@@ -427,6 +427,12 @@
                 <i class="bi bi-robot"></i>
                 <span>Auto-replies</span>
             </a>
+            @if(Auth::user()?->isSuperAdmin())
+            <a href="{{ route('tenants.index') }}" class="nav-link-custom {{ request()->routeIs('tenants.*') ? 'active' : '' }}">
+                <i class="bi bi-buildings"></i>
+                <span>Businesses</span>
+            </a>
+            @endif
             <a href="{{ route('campaigns.index') }}" class="nav-link-custom {{ request()->routeIs('campaigns.*') ? 'active' : '' }}">
                 <i class="bi bi-send-check-fill"></i>
                 <span>Campaign Automation</span>

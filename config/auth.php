@@ -63,7 +63,7 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'tenant-eloquent', // users of every tenant can log in; see App\Auth\TenantAwareUserProvider
             'model' => env('AUTH_MODEL', User::class),
         ],
 

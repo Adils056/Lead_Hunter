@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(\App\Http\Middleware\PrivateAppHeaders::class);
+        // SaaS: every web/API request works for one tenant (the logged-in user's, else the default)
+        $middleware->web(append: [\App\Http\Middleware\SetTenantContext::class]);
+        $middleware->api(append: [\App\Http\Middleware\SetTenantContext::class]);
         $middleware->validateCsrfTokens(except: [
             'unsubscribe', // RFC 8058 one-click POST from mailbox providers
             'webhooks/*',
