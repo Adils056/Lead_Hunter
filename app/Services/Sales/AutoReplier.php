@@ -247,8 +247,8 @@ class AutoReplier
     {
         $company = $lead->company?->name ?: 'your business';
         $link = BookingLink::for($lead, $channel) ?: '';
-        $sender = (string) config('leadpilot.agency.sender_name');
-        $agency = (string) config('leadpilot.agency.name');
+        $sender = (string) \App\Support\Agency::get('sender_name');
+        $agency = (string) \App\Support\Agency::get('name');
         $late = \Carbon\Carbon::instance($receivedAt)->lt(now()->subDays(2));
         $words = $channel === 'whatsapp' ? 60 : 90;
         $facts = collect(app(ConversionAssistantService::class)->facts($lead))->take(3)->pluck('text')->implode('; ');
@@ -344,7 +344,7 @@ class AutoReplier
             return $no('a promise to send something ("' . $m[0] . '")');
         }
         // no link but ours
-        $allowed = array_filter([$link, BookingLink::base(), config('leadpilot.agency.website')]);
+        $allowed = array_filter([$link, BookingLink::base(), \App\Support\Agency::get('website')]);
         $withoutOurs = str_replace($allowed, '', $text);
         if (preg_match('#https?://\S+|www\.\S+|\b[a-z0-9-]+\.(com|net|org|io|co|pk|ae|sa)\b#i', $withoutOurs, $m)) {
             return $no('a link that is not ours (' . mb_substr($m[0], 0, 40) . ')');
@@ -375,7 +375,7 @@ class AutoReplier
         };
         $lines[] = $link !== '' ? "You can pick a time for a 15-minute call here: {$link}" : 'When would suit you for a 15-minute call?';
         if ($channel === 'email') {
-            $lines[] = (string) config('leadpilot.agency.sender_name');
+            $lines[] = (string) \App\Support\Agency::get('sender_name');
         }
 
         return implode("\n\n", $lines);

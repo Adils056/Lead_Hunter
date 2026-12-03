@@ -181,6 +181,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/tenants/{tenant}/enter', [\App\Http\Controllers\TenantController::class, 'enter'])->name('tenants.enter');
     Route::delete('/tenants/{tenant}', [\App\Http\Controllers\TenantController::class, 'destroy'])->name('tenants.destroy');
 
+    // Business profile: the name, sender and website that sign this business's e-mails
+    Route::get('/settings/business', [\App\Http\Controllers\BusinessProfileController::class, 'show'])->name('settings.business');
+    Route::post('/settings/business', [\App\Http\Controllers\BusinessProfileController::class, 'update'])->name('settings.business.update');
+
     // Mailbox: the e-mail account a business sends from and reads replies in (the first business uses .env)
     Route::get('/settings/mailbox', [\App\Http\Controllers\MailboxController::class, 'show'])->name('settings.mailbox');
     Route::post('/settings/mailbox', [\App\Http\Controllers\MailboxController::class, 'update'])->name('settings.mailbox.update');

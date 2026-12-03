@@ -124,12 +124,13 @@ class TenantController extends Controller
         for ($i = 2; Tenant::where('slug', $slug)->exists(); $i++) {
             $slug = \Illuminate\Support\Str::slug($data['name']) . '-' . $i;
         }
-        $tenant = Tenant::create(['name' => $data['name'], 'slug' => $slug, 'plan' => $data['plan'], 'owner_email' => strtolower($data['owner_email']),
+        $tenant = Tenant::create(['name' => $data['name'], 'slug' => $slug, 'profile' => ['name' => $data['name']], 'plan' => $data['plan'], 'owner_email' => strtolower($data['owner_email']),
             'status' => $data['plan'] === 'trial' ? 'trial' : 'active', 'trial_ends_at' => $data['plan'] === 'trial' ? now()->addDays(14) : null,
             'limits' => self::PLAN_LIMITS[$data['plan']] ?? null]);
 
         app(TenantContext::class)->run($tenant->id, function () use ($tenant, $data) {
             // the business starts in dry-run mode: nothing is sent until it connects its own mailbox and is switched on
+            app(\App\Services\Tenancy\StarterKit::class)->apply($tenant->id); // templates and three (switched off) target profiles
             OutreachSetting::current()->update(['max_daily_sends' => (int) (self::PLAN_LIMITS[$data['plan']]['emails_per_day'] ?? 25)]);
             $admin = new User(['name' => $data['owner_name'], 'email' => strtolower($data['owner_email']), 'password' => $data['owner_password'],
                 'role' => 'admin', 'is_active' => true]);

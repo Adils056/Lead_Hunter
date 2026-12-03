@@ -23,7 +23,7 @@ class ProposalDraftService
             return null;
         }
         $facts = $this->assistant->facts($lead);
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
         [$lo, $hi] = $offer['typical_value_usd'];
         $greeting = ($lead->contact_status === 'identified' && $lead->first_name) ? "Dear {$lead->first_name}," : "Dear {$lead->company->name} team,";
         $findings = collect($facts)->take(5)->map(fn ($f) => '- ' . ucfirst($f['text']) . ' (observed ' . $f['observed'] . ')')->implode("\n");

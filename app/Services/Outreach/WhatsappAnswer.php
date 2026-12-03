@@ -70,7 +70,7 @@ class WhatsappAnswer
         $lines[] = $booking !== ''
             ? "You can pick a time that suits you here: {$booking}"
             : 'Would a short call today or tomorrow work for you? Just tell me a time and I will call you on this number.';
-        $lines[] = '— ' . config('leadpilot.agency.sender_name') . ', ' . config('leadpilot.agency.name');
+        $lines[] = '— ' . \App\Support\Agency::get('sender_name') . ', ' . \App\Support\Agency::get('name');
 
         return implode("\n\n", $lines);
     }

@@ -125,7 +125,7 @@ class WhatsappOutreach
             return null;
         }
         $c = $lead->company;
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
         $template = WhatsappTemplate::where('purpose', 'first_contact')->where('is_active', true)->first();
         $name = $lead->contact_status === 'identified' && $lead->first_name ? $lead->first_name : ($lead->attentionGreetingName() ?? null);
         $opening = $template ? trim($template->render($lead))

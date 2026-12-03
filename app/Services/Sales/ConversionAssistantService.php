@@ -117,7 +117,7 @@ class ConversionAssistantService
 
     public function draftFirstEmail(Lead $lead, bool $allowAi = true): array
     {
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
         $limit = (int) config('leadpilot.outreach.max_words_first_email', 80);
         $c = $lead->company;
         $facts = $this->facts($lead);
@@ -249,7 +249,7 @@ class ConversionAssistantService
     protected function aiPolish(string $greeting, array $facts, array $offer, string $cta, int $limit): ?array
     {
         $allowedFacts = array_map(fn ($f) => $f['text'], array_slice($facts, 0, 2));
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
         // No personal data leaves the system: the greeting (may contain a name) is a placeholder.
         $res = app(LlmClient::class)->json(
             "You write short, plain, friendly B2B cold emails. Use ONLY the facts provided; do not add any other claim, number, statistic, client name or promise. Under {$limit} words. No buzzwords, no flattery, no exclamation marks. Start the body with the literal token {{GREETING}} and end with the exact call-to-action and signature given. Return JSON {\"subject\": string, \"body\": string}.",
@@ -415,7 +415,7 @@ class ConversionAssistantService
     protected function words(string $body, bool $excludeSignature = false): int
     {
         if ($excludeSignature) {
-            $agency = config('leadpilot.agency');
+            $agency = \App\Support\Agency::all();
             $body = str_replace([$agency['sender_name'], $agency['name']], '', $body);
         }
 

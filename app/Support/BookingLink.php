@@ -14,7 +14,7 @@ class BookingLink
 {
     public static function base(): ?string
     {
-        $url = trim((string) (OutreachSetting::current()->booking_url ?: config('leadpilot.agency.booking_url')));
+        $url = trim((string) (OutreachSetting::current()->booking_url ?: \App\Support\Agency::get('booking_url')));
 
         return $url !== '' ? $url : null;
     }

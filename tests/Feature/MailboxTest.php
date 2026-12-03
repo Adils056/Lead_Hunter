@@ -121,9 +121,15 @@ class MailboxTest extends TestCase
         $imap = $this->as($t->id, fn () => app(TenantMailbox::class)->imap());
         $this->assertSame(['8.8.4.4', 993, 'ann@acme.test', 'App-Pass-123'], [$imap['host'], $imap['port'], $imap['username'], $imap['password']], 'blank IMAP login = the SMTP one');
 
-        // still dry-run until the business switches sending on itself
-        $this->assertStringContainsString('DRY-RUN', (string) $this->as($t->id, fn () => OutreachGuard::blockReason('outreach', null, 'x@y.test')));
+        // it must also say who it is (Settings → Business profile) before anything is sent in its name
         $this->as($t->id, fn () => OutreachSetting::current()->update(['mode' => 'live', 'emergency_stop' => false]));
+        $this->assertStringContainsString('Business profile', (string) $this->as($t->id, fn () => OutreachGuard::blockReason('outreach', null, 'x@y.test')));
+        $this->actingAs($admin)->post('/settings/business', ['name' => 'Acme Realty', 'sender_name' => 'Ann', 'website' => 'https://acme.test'])->assertRedirect();
+
+        $this->assertNull($this->as($t->id, fn () => OutreachGuard::blockReason('outreach', null, 'x@y.test')));
+        $this->as($t->id, fn () => OutreachSetting::current()->update(['mode' => 'dry_run']));
+        $this->assertStringContainsString('DRY-RUN', (string) $this->as($t->id, fn () => OutreachGuard::blockReason('outreach', null, 'x@y.test')), 'a new business is in dry-run until it switches sending on');
+        $this->as($t->id, fn () => OutreachSetting::current()->update(['mode' => 'live']));
         $this->assertNull($this->as($t->id, fn () => OutreachGuard::blockReason('outreach', null, 'x@y.test')));
 
         // changing any setting makes the test necessary again

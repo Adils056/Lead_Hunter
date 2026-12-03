@@ -62,6 +62,6 @@ class WebsiteReportController extends Controller
         $company->load('latestCompletedWebsiteAudit');
 
         return ['company' => $company, 'report' => $report, 'b' => $report->benchmark, 'audit' => $company->latestCompletedWebsiteAudit,
-            'settings' => \App\Models\OutreachSetting::current(), 'agency' => config('leadpilot.agency')];
+            'settings' => \App\Models\OutreachSetting::current(), 'agency' => \App\Support\Agency::all()];
     }
 }

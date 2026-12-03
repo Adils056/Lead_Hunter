@@ -145,7 +145,7 @@ class WhatsappReferral
 
     protected function emailBody(Lead $lead): string
     {
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
         $c = $lead->company;
         $fact = $this->assistant->facts($lead)[0]['text'] ?? null;
         $name = CompanyName::forEmail($c?->name) ?? 'your business';
@@ -159,7 +159,7 @@ class WhatsappReferral
 
     protected function whatsappBody(Lead $lead, $report): string
     {
-        $agency = config('leadpilot.agency');
+        $agency = \App\Support\Agency::all();
         $c = $lead->company;
         $name = CompanyName::forEmail($c?->name) ?? 'your business';
         $fact = $this->assistant->facts($lead)[0]['text'] ?? null;
