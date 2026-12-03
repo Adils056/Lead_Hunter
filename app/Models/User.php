@@ -43,6 +43,12 @@ class User extends Authenticatable
         ];
     }
 
+    /** 'Super admin' (owner of the SaaS), 'Admin' (runs one business) or 'User' (added by an admin). */
+    public function roleLabel(): string
+    {
+        return $this->isSuperAdmin() ? 'Super admin' : ($this->role === 'admin' ? 'Admin' : 'User');
+    }
+
     /** The owner of the SaaS: manages tenants (businesses). Not mass-assignable; set by the migration or by hand. */
     public function isSuperAdmin(): bool
     {

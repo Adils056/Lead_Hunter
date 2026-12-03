@@ -39,12 +39,13 @@ class RegistrationTest extends TestCase
     public function test_later_accounts_get_the_sales_role_and_cannot_reuse_an_email(): void
     {
         User::factory()->create(['role' => 'admin', 'email' => 'owner@eziline.com']);
-        $this->post('/register', $this->valid)->assertRedirect(route('dashboard'));
+        config(['leadpilot.registration.key' => 'team-secret']); // with people already in, only the owner's private link opens sign-up
+        $this->post('/register', ['key' => 'team-secret'] + $this->valid)->assertRedirect(route('dashboard'));
         $this->assertSame('sales', User::where('email', 'sara@eziline.com')->value('role'));
         $this->assertFalse(User::where('email', 'sara@eziline.com')->first()->isAdmin());
 
         auth()->logout();
-        $this->post('/register', $this->valid)->assertSessionHasErrors('email');
+        $this->post('/register', ['key' => 'team-secret'] + $this->valid)->assertSessionHasErrors('email');
         $this->assertSame(2, User::count());
     }
 
@@ -79,6 +80,15 @@ class RegistrationTest extends TestCase
 
         $this->get('/register?key=team-secret-123')->assertOk()->assertSee('Create your account')->assertSee('name="key" value="team-secret-123"', false);
         $this->post('/register', ['key' => 'team-secret-123'] + $this->valid)->assertRedirect(route('dashboard'));
+        $this->assertSame(1, User::count());
+    }
+
+    public function test_nobody_can_sign_up_into_an_existing_install_without_the_owners_private_link(): void
+    {
+        User::factory()->create(['role' => 'admin', 'email' => 'owner@eziline.com']);
+        $this->get('/register')->assertNotFound();
+        $this->post('/register', $this->valid)->assertNotFound();
+        $this->get('/login')->assertDontSee('Create an account');
         $this->assertSame(1, User::count());
     }
 }

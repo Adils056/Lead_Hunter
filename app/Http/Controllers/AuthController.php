@@ -104,8 +104,13 @@ class AuthController extends Controller
             return false;
         }
         $key = (string) config('leadpilot.registration.key');
+        if ($key === '') {
+            // SaaS: nobody signs up into an existing business. Only the very first account of an empty install can;
+            // after that the owner creates businesses and each admin adds their own people.
+            return !User::withoutGlobalScope('tenant')->exists();
+        }
 
-        return $key === '' || hash_equals($key, \App\Support\Like::term($request?->input('key')));
+        return hash_equals($key, \App\Support\Like::term($request?->input('key')));
     }
 
     public function showRegister(Request $request)
@@ -135,7 +140,7 @@ class AuthController extends Controller
         ]);
 
         // A fresh installation has no users: the first account must be able to configure everything.
-        $role = User::count() === 0 ? 'admin' : (string) config('leadpilot.registration.default_role', 'sales');
+        $role = !User::withoutGlobalScope('tenant')->exists() ? 'admin' : (string) config('leadpilot.registration.default_role', 'sales');
 
         $user = User::create([
             'name' => $data['name'],

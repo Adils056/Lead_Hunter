@@ -452,6 +452,10 @@
 
             @if(Auth::user()?->isAdmin())
             <div class="sidebar-section-title">Administration</div>
+            <a href="{{ route('team.index') }}" class="nav-link-custom {{ request()->routeIs('team.*') ? 'active' : '' }}">
+                <i class="bi bi-people"></i>
+                <span>Team</span>
+            </a>
             <a href="{{ route('settings.outreach-automation') }}" class="nav-link-custom {{ request()->routeIs('settings.outreach-automation*') ? 'active' : '' }}">
                 <i class="bi bi-robot"></i>
                 <span>Outreach Engine</span>
@@ -523,7 +527,7 @@
                             {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 1)) }}
                         </div>
                         <span class="d-none d-sm-inline fw-semibold" style="font-size: 0.85rem;">{{ Auth::user()->name ?? 'User' }}</span>
-                        <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.65rem;">{{ strtoupper(Auth::user()->role ?? 'sales') }}</span>
+                        <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.65rem;">{{ strtoupper(Auth::user()?->roleLabel() ?? 'User') }}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                         <li><a class="dropdown-item" href="{{ route('profile') }}"><i class="bi bi-person me-2"></i>My Profile</a></li>
@@ -576,6 +580,13 @@
                 </div>
             @endif
         </div>
+
+        @isset($actingTenant)
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 text-white" style="background:#0d6efd">
+                <span><i class="bi bi-buildings me-1"></i>You are inside <strong>{{ $actingTenant->name }}</strong> as its admin. Everything you do here belongs to this business.</span>
+                <form method="POST" action="{{ route('tenants.leave') }}">@csrf<button class="btn btn-light btn-sm">Back to all businesses</button></form>
+            </div>
+        @endisset
 
         <!-- Dynamic Content Body -->
         <main class="content-body">
