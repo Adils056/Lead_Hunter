@@ -86,7 +86,8 @@ class AutopilotRunner
                     return 'paused or not automatic';
                 }
                 $done = [];
-                if (config('leadpilot.auto_market.enabled') && !$dryRun && !Cache::has('auto_market_synced:' . app(\App\Support\Tenancy\TenantContext::class)->id())) {
+                // the automatic target markets are Eziline's own (web agency in Pakistan, the Gulf, ...): another business sets up its own profiles
+                if (config('leadpilot.auto_market.enabled') && !$dryRun && app(\App\Support\Tenancy\TenantContext::class)->isDefault() && !Cache::has('auto_market_synced:' . app(\App\Support\Tenancy\TenantContext::class)->id())) {
                     $sync = app(AutoMarketService::class)->sync();
                     Cache::put('auto_market_synced:' . app(\App\Support\Tenancy\TenantContext::class)->id(), now()->toIso8601String(), now()->addDay());
                     if ($sync['created']) {

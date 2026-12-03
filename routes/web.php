@@ -181,6 +181,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/tenants/{tenant}/enter', [\App\Http\Controllers\TenantController::class, 'enter'])->name('tenants.enter');
     Route::delete('/tenants/{tenant}', [\App\Http\Controllers\TenantController::class, 'destroy'])->name('tenants.destroy');
 
+    // Mailbox: the e-mail account a business sends from and reads replies in (the first business uses .env)
+    Route::get('/settings/mailbox', [\App\Http\Controllers\MailboxController::class, 'show'])->name('settings.mailbox');
+    Route::post('/settings/mailbox', [\App\Http\Controllers\MailboxController::class, 'update'])->name('settings.mailbox.update');
+    Route::post('/settings/mailbox/test', [\App\Http\Controllers\MailboxController::class, 'test'])->name('settings.mailbox.test')->middleware('throttle:6,1');
+
     // Team: an admin adds and manages the people of their own business (a super admin inside a business can too)
     Route::get('/team', [\App\Http\Controllers\TeamController::class, 'index'])->name('team.index');
     Route::post('/team', [\App\Http\Controllers\TeamController::class, 'store'])->name('team.store');

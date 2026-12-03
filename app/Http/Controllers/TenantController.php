@@ -130,7 +130,7 @@ class TenantController extends Controller
 
         app(TenantContext::class)->run($tenant->id, function () use ($tenant, $data) {
             // the business starts in dry-run mode: nothing is sent until it connects its own mailbox and is switched on
-            OutreachSetting::current();
+            OutreachSetting::current()->update(['max_daily_sends' => (int) (self::PLAN_LIMITS[$data['plan']]['emails_per_day'] ?? 25)]);
             $admin = new User(['name' => $data['owner_name'], 'email' => strtolower($data['owner_email']), 'password' => $data['owner_password'],
                 'role' => 'admin', 'is_active' => true]);
             $admin->tenant_id = $tenant->id; // not mass-assignable

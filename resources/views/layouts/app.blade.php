@@ -460,6 +460,10 @@
                 <i class="bi bi-robot"></i>
                 <span>Outreach Engine</span>
             </a>
+            <a href="{{ route('settings.mailbox') }}" class="nav-link-custom {{ request()->routeIs('settings.mailbox*') ? 'active' : '' }}">
+                <i class="bi bi-envelope-at"></i>
+                <span>Mailbox</span>
+            </a>
             <a href="{{ route('settings.integrations') }}" class="nav-link-custom {{ request()->routeIs('settings.integrations') ? 'active' : '' }}">
                 <i class="bi bi-sliders"></i>
                 <span>Integrations & API</span>

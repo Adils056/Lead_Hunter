@@ -175,13 +175,13 @@ class TenancyTest extends TestCase
         $this->as(1, fn () => OutreachSetting::current()->update(['mode' => 'live', 'emergency_stop' => false]));
 
         $reason = fn (int $t) => $this->as($t, fn () => \App\Services\Outreach\OutreachGuard::blockReason('outreach', null, 'x@y.test'));
-        $this->assertStringContainsString('has not connected its own mailbox', (string) $reason($b->id), 'even set to live, Acme cannot e-mail in Eziline\'s name');
+        $this->assertStringContainsString('has not connected a tested mailbox', (string) $reason($b->id), 'even set to live, Acme cannot e-mail in Eziline\'s name');
         $this->assertStringNotContainsString('has not connected', (string) $reason(1));
 
         $this->assertFalse($this->as($b->id, fn () => app(\App\Services\Outreach\WhatsappGateway::class)->isConfigured()));
         $this->assertTrue($this->as(1, fn () => app(\App\Services\Outreach\WhatsappGateway::class)->isConfigured()));
         $this->assertFalse($this->as($b->id, fn () => app(\App\Services\Integrations\CalendlyClient::class)->isConfigured()));
-        $this->assertStringContainsString('own mailbox', (string) $this->as($b->id, fn () => app(\App\Services\Mail\ReplySyncService::class)->sync())['error']);
+        $this->assertStringContainsString('tested mailbox', (string) $this->as($b->id, fn () => app(\App\Services\Mail\ReplySyncService::class)->sync())['error']);
     }
 
     public function test_public_links_work_for_every_business(): void

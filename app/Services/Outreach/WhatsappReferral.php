@@ -66,7 +66,7 @@ class WhatsappReferral
 
     protected function email(string $email, Lead $lead, WhatsappInboundMessage $in, bool $dry = false): string
     {
-        $ours = array_filter([strtolower((string) config('mail.from.address')), strtolower((string) \App\Models\OutreachSetting::current()->reply_to_email)]);
+        $ours = array_filter([strtolower((string) app(\App\Services\Mail\TenantMailbox::class)->fromAddress()), strtolower((string) \App\Models\OutreachSetting::current()->reply_to_email)]);
         if (in_array($email, $ours, true)) {
             return "{$email}: our own address, skipped.";
         }
@@ -101,8 +101,8 @@ class WhatsappReferral
         } catch (\Throwable $e) {
             return "{$email}: not sent ({$e->getMessage()}).";
         }
-        EmailLog::create(['lead_id' => $to->id, 'direction' => 'outbound', 'provider' => config('mail.default', 'smtp'), 'message_id' => $messageId,
-            'sender_email' => (string) (config('mail.from.address') ?: 'leadpilot@localhost'), 'recipient_email' => $email, 'subject' => $subject, 'body_snippet' => mb_substr($body, 0, 200),
+        EmailLog::create(['lead_id' => $to->id, 'direction' => 'outbound', 'provider' => app(\App\Services\Mail\TenantMailbox::class)->mailer(), 'message_id' => $messageId,
+            'sender_email' => (string) (app(\App\Services\Mail\TenantMailbox::class)->fromAddress() ?: 'leadpilot@localhost'), 'recipient_email' => $email, 'subject' => $subject, 'body_snippet' => mb_substr($body, 0, 200),
             'status' => 'sent', 'occurred_at' => now(), 'event_metadata' => ['via' => 'whatsapp_referral', 'inbound_id' => $in->id]]);
         $to->forceFill(['last_contacted_at' => now()])->save();
         AuditLog::record('whatsapp_referral_email', $to, null, ['to' => $email, 'inbound_id' => $in->id, 'message_id' => $messageId]);

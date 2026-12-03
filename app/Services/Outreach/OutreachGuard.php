@@ -20,13 +20,13 @@ class OutreachGuard
         if ($s->isEmergencyStopped()) {
             return 'Global emergency stop is active.';
         }
+        if (!app(\App\Services\Mail\TenantMailbox::class)->isReady()) {
+            // The first business has the install's .env mailbox. Every other business must connect its own and pass the
+            // test (Settings → Mailbox): nothing is ever sent in another business's name.
+            return 'This business has not connected a tested mailbox yet (Settings → Mailbox), so nothing is e-mailed in its name.';
+        }
         if ($s->isDryRun()) {
             return 'System is in DRY-RUN mode: no email is sent to prospects (switch mode in Settings → Outreach Engine).';
-        }
-        if (!app(\App\Support\Tenancy\TenantContext::class)->isDefault()) {
-            // Mailbox, WhatsApp and API keys are still the install's own (.env). Until a business can connect its own,
-            // it must never send in the first business's name.
-            return 'This business has not connected its own mailbox yet, so nothing is e-mailed in its name.';
         }
         if ($s->isControlledPilot() && $recipient) {
             $pilot = strtolower(trim((string) $s->controlled_pilot_recipient));

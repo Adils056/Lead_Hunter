@@ -36,6 +36,30 @@ class Tenant extends Model
         'paid_until' => 'datetime',
     ];
 
+    /** @var array<int, ?int> per-request memo of each business's e-mails-per-day cap */
+    protected static array $dailyCaps = [];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => static::$dailyCaps = []);
+        static::deleted(fn () => static::$dailyCaps = []);
+    }
+
+    /** The plan's e-mails-per-day cap for a business, or null when it has none (the first business, or no limit set). */
+    public static function dailyCap(?int $tenantId): ?int
+    {
+        if (!$tenantId || $tenantId === max(1, (int) config('tenancy.default_id', 1))) {
+            return null;
+        }
+
+        if (!array_key_exists($tenantId, static::$dailyCaps)) {
+            $cap = static::find($tenantId)?->limits['emails_per_day'] ?? null;
+            static::$dailyCaps[$tenantId] = $cap ? (int) $cap : null;
+        }
+
+        return static::$dailyCaps[$tenantId];
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
