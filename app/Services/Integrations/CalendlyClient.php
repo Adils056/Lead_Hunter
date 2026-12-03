@@ -7,16 +7,28 @@ use Illuminate\Support\Facades\Http;
 /** Calendly API v2, read-only: who the token belongs to, their scheduled events and each event's invitees. */
 class CalendlyClient
 {
+    /** A token to try before it is saved (set by withToken). */
+    protected ?string $tryToken = null;
+
+    public function withToken(string $token): static
+    {
+        $c = clone $this;
+        $c->tryToken = $token;
+
+        return $c;
+    }
+
     public function isConfigured(): bool
     {
-        // the token is the install's own: another business must not pull the first business's bookings into its leads
-        return app(\App\Support\Tenancy\TenantContext::class)->isDefault() && trim((string) config('leadpilot.calendly.token')) !== '';
+        // the first business uses the install's token; every other business only its own verified one, so nobody pulls
+        // another business's bookings into its leads
+        return app(\App\Services\Integrations\TenantConnections::class)->calendlyToken() !== null;
     }
 
     protected function get(string $urlOrPath, array $query = []): array
     {
         $url = str_starts_with($urlOrPath, 'http') ? $urlOrPath : rtrim((string) config('leadpilot.calendly.api'), '/') . $urlOrPath;
-        $res = Http::withToken((string) config('leadpilot.calendly.token'))->acceptJson()->timeout(15)->retry(2, 500, throw: false)->get($url, $query);
+        $res = Http::withToken((string) ($this->tryToken ?? app(\App\Services\Integrations\TenantConnections::class)->calendlyToken()))->acceptJson()->timeout(15)->retry(2, 500, throw: false)->get($url, $query);
         if (!$res->successful()) {
             throw new \RuntimeException('Calendly answered HTTP ' . $res->status() . ': ' . mb_substr((string) $res->body(), 0, 200));
         }

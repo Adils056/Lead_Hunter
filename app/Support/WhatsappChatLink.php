@@ -15,9 +15,7 @@ class WhatsappChatLink
 {
     public static function number(): ?string
     {
-        $n = preg_replace('/\D/', '', (string) config('leadpilot.whatsapp.chat_number'));
-
-        return strlen($n) >= 8 ? $n : null;
+        return app(\App\Services\Integrations\TenantConnections::class)->chatNumber();
     }
 
     public static function forLead(?Lead $lead): ?string

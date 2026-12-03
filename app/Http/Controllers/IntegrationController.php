@@ -20,7 +20,7 @@ class IntegrationController extends Controller
         // SQA bug 14: a server installed without demo seeding had no provider rows, so the page showed no key fields.
         // List every known provider (inactive, no key); firstOrCreate also adds providers added since install (Gemini).
         (new \Database\Seeders\IntegrationSeeder())->run();
-        $integrations = Integration::where('provider', '!=', \App\Services\Mail\TenantMailbox::PROVIDER) // the mailbox has its own screen
+        $integrations = Integration::whereNotIn('provider', [\App\Services\Mail\TenantMailbox::PROVIDER, 'calendly', 'whatsapp']) // the mailbox and connections have their own screens
             ->with(['syncLogs' => fn($q) => $q->latest()->limit(5)])->get();
         $recentUsage = UsageLog::latest()->limit(10)->get();
         $recentAudits = AuditLog::with('user')->latest()->limit(10)->get();

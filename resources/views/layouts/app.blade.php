@@ -470,6 +470,12 @@
                 <i class="bi bi-building"></i>
                 <span>Business profile</span>
             </a>
+            @unless(app(\App\Support\Tenancy\TenantContext::class)->isDefault())
+            <a href="{{ route('settings.connections') }}" class="nav-link-custom {{ request()->routeIs('settings.connections*') ? 'active' : '' }}">
+                <i class="bi bi-plug"></i>
+                <span>Connections</span>
+            </a>
+            @endunless
             <a href="{{ route('settings.mailbox') }}" class="nav-link-custom {{ request()->routeIs('settings.mailbox*') ? 'active' : '' }}">
                 <i class="bi bi-envelope-at"></i>
                 <span>Mailbox</span>
