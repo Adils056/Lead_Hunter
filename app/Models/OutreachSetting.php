@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -111,6 +112,16 @@ class OutreachSetting extends Model
     /**
      * Singleton accessor for global outreach settings.
      */
+    /** The daily send limit, never above what the business's plan allows (an admin cannot raise it past the plan). */
+    protected function maxDailySends(): Attribute
+    {
+        return Attribute::get(function ($value) {
+            $cap = Tenant::dailyCap($this->tenant_id);
+
+            return $cap !== null ? min((int) $value, $cap) : (int) $value;
+        });
+    }
+
     public static function current(): self
     {
         return static::firstOrCreate([], [

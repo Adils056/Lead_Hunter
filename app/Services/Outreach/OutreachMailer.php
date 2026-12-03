@@ -48,7 +48,7 @@ class OutreachMailer
 
     public function newMessageId(): string
     {
-        $from = (string) config('mail.from.address', 'leadpilot@localhost');
+        $from = (string) (app(\App\Services\Mail\TenantMailbox::class)->fromAddress() ?: 'leadpilot@localhost');
         $domain = substr(strrchr($from, '@') ?: '@localhost', 1);
 
         return Str::uuid()->toString() . '@' . $domain;
@@ -58,14 +58,16 @@ class OutreachMailer
     {
         $messageId = $this->newMessageId();
         $unsub = self::unsubscribeUrl($to);
-        $fromAddress = (string) config('mail.from.address');
-        $fromName = (string) (config('leadpilot.agency.sender_name') ?: config('mail.from.name'));
+        // the first business sends from the install's .env mailbox; every other business from its own connected one
+        $mailbox = app(\App\Services\Mail\TenantMailbox::class);
+        $fromAddress = $mailbox->fromAddress();
+        $fromName = $mailbox->fromName();
         $replyTo = \App\Models\OutreachSetting::current()->reply_to_email ?: $fromAddress;
         if (!str_contains($body, $unsub)) {
             $body = rtrim($body) . "\n\n--\nNot relevant? Unsubscribe: {$unsub}";
         }
 
-        Mail::raw($body, function ($msg) use ($to, $toName, $subject, $messageId, $unsub, $fromAddress, $fromName, $replyTo, $inReplyTo, $references) {
+        Mail::mailer($mailbox->mailer())->raw($body, function ($msg) use ($to, $toName, $subject, $messageId, $unsub, $fromAddress, $fromName, $replyTo, $inReplyTo, $references) {
             $msg->to($to, $toName ?: null)->subject($subject)->from($fromAddress, $fromName)->replyTo($replyTo);
             $h = $msg->getSymfonyMessage()->getHeaders();
             $h->remove('Message-ID');
@@ -95,8 +97,8 @@ class OutreachMailer
     /** Record an e-mail we sent to a person, so the reply it answers counts as answered (morning list, escalation, auto-reply). */
     public static function logOutbound(?int $leadId, string $to, string $subject, string $body, string $messageId, array $meta = []): void
     {
-        \App\Models\EmailLog::create(['lead_id' => $leadId, 'direction' => 'outbound', 'provider' => config('mail.default', 'smtp'), 'message_id' => $messageId,
-            'sender_email' => config('mail.from.address'), 'recipient_email' => $to, 'subject' => mb_substr($subject, 0, 250),
+        \App\Models\EmailLog::create(['lead_id' => $leadId, 'direction' => 'outbound', 'provider' => app(\App\Services\Mail\TenantMailbox::class)->mailer(), 'message_id' => $messageId,
+            'sender_email' => app(\App\Services\Mail\TenantMailbox::class)->fromAddress(), 'recipient_email' => $to, 'subject' => mb_substr($subject, 0, 250),
             'body_snippet' => mb_substr($body, 0, 250), 'status' => 'sent', 'occurred_at' => now(), 'event_metadata' => $meta ?: null]);
     }
 

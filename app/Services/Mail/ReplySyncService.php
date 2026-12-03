@@ -25,22 +25,19 @@ class ReplySyncService
 
     public function isConfigured(): bool
     {
-        $c = config('leadpilot.imap');
+        $c = app(TenantMailbox::class)->imap();
 
-        return (bool) ($c['enabled'] && $c['username'] && $c['password'] && $c['host']);
+        return (bool) ($c && $c['enabled'] && $c['username'] && $c['password'] && $c['host']);
     }
 
     /** @return array{fetched:int, replies:int, bounces:int, ignored:int, error:?string} */
     public function sync(int $max = 50): array
     {
         $out = ['fetched' => 0, 'replies' => 0, 'bounces' => 0, 'ignored' => 0, 'error' => null];
-        if (!app(\App\Support\Tenancy\TenantContext::class)->isDefault()) {
-            $out['error'] = 'This business has not connected its own mailbox yet.'; // the .env mailbox belongs to the first business
-
-            return $out;
-        }
         if (!$this->isConfigured()) {
-            $out['error'] = 'IMAP not configured (set IMAP_ENABLED=true and IMAP_PASSWORD = Gmail App Password).';
+            $out['error'] = app(TenantMailbox::class)->usesInstallMailbox()
+                ? 'IMAP not configured (set IMAP_ENABLED=true and IMAP_PASSWORD = Gmail App Password).'
+                : 'This business has not connected a tested mailbox yet (Settings → Mailbox).';
 
             return $out;
         }
@@ -49,7 +46,10 @@ class ReplySyncService
 
             return $out;
         }
-        $c = config('leadpilot.imap');
+        $c = app(TenantMailbox::class)->imap();
+        $tenant = app(\App\Support\Tenancy\TenantContext::class);
+        // one business's wrong password must not switch off reply reading for the others
+        $key = $tenant->isDefault() ? 'imap' : 'imap:' . $tenant->id();
         $health = app(ProviderHealthService::class);
         $client = new ImapClient($this->transport ?? new SocketImapTransport());
         try {
@@ -98,13 +98,13 @@ class ReplySyncService
             }
             $cursor->update(['last_uid' => $last, 'uid_validity' => $box['uidvalidity'], 'last_synced_at' => now()]);
             $abandoned ? $client->abandon() : $client->logout();
-            $health->success('imap', true);
-            SystemHeartbeat::updateOrCreate(['component' => 'reply_sync'], ['beat_at' => now(), 'meta' => $out]);
+            $health->success($key, true);
+            SystemHeartbeat::updateOrCreate(['component' => $tenant->isDefault() ? 'reply_sync' : 'reply_sync:' . $tenant->id()], ['beat_at' => now(), 'meta' => $out]);
         } catch (ImapException $e) {
-            $health->failure('imap', $e->getMessage(), $e->isAuth ? 401 : null);
+            $health->failure($key, $e->getMessage(), $e->isAuth ? 401 : null);
             $out['error'] = $e->getMessage();
         } catch (\Throwable $e) {
-            $health->failure('imap', $e->getMessage());
+            $health->failure($key, $e->getMessage());
             $out['error'] = $e->getMessage();
         }
 
