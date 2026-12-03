@@ -43,6 +43,9 @@ class WhatsappOutreach
         $s = OutreachSetting::current();
 
         return match (true) {
+            // A first WhatsApp message to someone who did not ask is what got the install's number banned. Another business
+            // connects its number only to ANSWER people who write first (the chat link in its e-mails and reports).
+            !app(\App\Support\Tenancy\TenantContext::class)->isDefault() => 'WhatsApp is for answering people who write first; first messages to strangers are not available for this business.',
             empty($cfg['enabled']) => 'WhatsApp outreach is off (WHATSAPP_OUTREACH=true in .env turns it on).',
             !$this->gateway->isConfigured() => 'WhatsApp gateway keys are missing (EZIMK_APPKEY, EZIMK_AUTHKEY).',
             $this->policy->isProhibited('outreach.whatsapp') => 'Autonomy policy: outreach.whatsapp is prohibited.',

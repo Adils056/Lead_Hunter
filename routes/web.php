@@ -185,6 +185,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings/business', [\App\Http\Controllers\BusinessProfileController::class, 'show'])->name('settings.business');
     Route::post('/settings/business', [\App\Http\Controllers\BusinessProfileController::class, 'update'])->name('settings.business.update');
 
+    // Connections: a business's own Calendly and WhatsApp (not for the first business, which uses the server's)
+    Route::get('/settings/connections', [\App\Http\Controllers\ConnectionsController::class, 'show'])->name('settings.connections');
+    Route::post('/settings/connections/calendly', [\App\Http\Controllers\ConnectionsController::class, 'saveCalendly'])->name('settings.connections.calendly')->middleware('throttle:6,1');
+    Route::post('/settings/connections/whatsapp', [\App\Http\Controllers\ConnectionsController::class, 'saveWhatsapp'])->name('settings.connections.whatsapp');
+    Route::delete('/settings/connections/{provider}', [\App\Http\Controllers\ConnectionsController::class, 'disconnect'])->name('settings.connections.disconnect');
+
     // What a business sells: the built-in website and software offers, or its own (not for the first business)
     Route::get('/settings/offers', [\App\Http\Controllers\OfferController::class, 'index'])->name('settings.offers');
     Route::post('/settings/offers/mode', [\App\Http\Controllers\OfferController::class, 'mode'])->name('settings.offers.mode');

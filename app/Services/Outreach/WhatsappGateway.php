@@ -12,12 +12,8 @@ class WhatsappGateway
 {
     public function isConfigured(): bool
     {
-        $c = (array) config('leadpilot.whatsapp.ezimk', []);
-        if (!app(\App\Support\Tenancy\TenantContext::class)->isDefault()) {
-            return false; // the gateway keys are the install's own number: other businesses have none of their own yet
-        }
-
-        return !empty($c['url']) && !empty($c['appkey']) && !empty($c['authkey']);
+        // the first business: the install's keys (.env); every other business: its own, never the install's
+        return app(\App\Services\Integrations\TenantConnections::class)->whatsapp() !== null;
     }
 
     /**
@@ -29,7 +25,7 @@ class WhatsappGateway
         if (!$this->isConfigured()) {
             return ['ok' => false, 'status' => null, 'response' => 'WhatsApp gateway is not configured (EZIMK_APPKEY / EZIMK_AUTHKEY).'];
         }
-        $c = (array) config('leadpilot.whatsapp.ezimk');
+        $c = (array) app(\App\Services\Integrations\TenantConnections::class)->whatsapp();
         $form = ['appkey' => $c['appkey'], 'authkey' => $c['authkey'], 'to' => preg_replace('/\D/', '', $to), 'message' => $message];
         if ($fileUrl) {
             $form['file'] = $fileUrl;
