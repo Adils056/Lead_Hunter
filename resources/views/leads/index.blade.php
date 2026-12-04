@@ -81,6 +81,17 @@
     </form>
 </div>
 
+@if($service || $source || $days || $icp)
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 small">
+    <span class="text-muted">Showing only:</span>
+    @if($source)<span class="badge bg-primary-subtle text-primary-emphasis border">Found through {{ $source }}</span>@endif
+    @if($service)<span class="badge bg-primary-subtle text-primary-emphasis border">Service: {{ \App\Support\OfferCatalog::definitions()[$service]['label'] ?? $service }}</span>@endif
+    @if($days)<span class="badge bg-primary-subtle text-primary-emphasis border">Last {{ $days }} days</span>@endif
+    @if($icp)<span class="badge bg-primary-subtle text-primary-emphasis border">One search profile</span>@endif
+    <a href="{{ route('leads.index', array_filter(['search' => $search, 'stage' => $stage, 'country' => $country, 'verification' => $verification, 'min_score' => $minScore])) }}" class="text-danger text-decoration-none">remove</a>
+</div>
+@endif
+
 <!-- Leads Data Table -->
 <div class="card-lp overflow-hidden mb-4">
     <div class="table-responsive">
@@ -104,6 +115,7 @@
                             {{ $lead->full_name }}
                         </a>
                         <div class="small text-muted">{{ $lead->job_title ?: 'Role unknown' }}</div>
+                        <div class="text-muted" style="font-size:.72rem" title="How it got here and why it is a lead"><i class="bi bi-signpost-split me-1"></i>{{ \App\Support\LeadOrigin::oneLine($lead) }}</div>
                     </td>
 
                     <td>
