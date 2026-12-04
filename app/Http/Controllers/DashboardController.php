@@ -130,7 +130,7 @@ class DashboardController extends Controller
         $recentSignals = BuyingSignal::with('company')->latest()->limit(5)->get();
         $recentReplies = InboundReply::with('lead')->latest()->limit(5)->get();
         $pendingTasks = Task::with(['lead', 'company', 'assignee'])->where('status', '!=', 'completed')->orderBy('due_date')->limit(5)->get();
-        $topLeads = Lead::with('company')->orderByDesc('overall_score')->limit(6)->get();
+        $topLeads = Lead::with(['company', 'leadSource'])->orderByDesc('overall_score')->limit(6)->get();
 
         // Chart Data: Pipeline Stage Breakdown
         $stages = [

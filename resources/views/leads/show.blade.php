@@ -86,6 +86,41 @@
     </div>
 </div>
 
+@php($origin = \App\Support\LeadOrigin::explain($lead))
+<div class="card-lp p-4 mb-4 border-start border-4 border-primary" id="lead-origin">
+    <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="p-2 rounded bg-primary-subtle text-primary"><i class="bi bi-signpost-split fs-5"></i></span>
+        <div>
+            <h6 class="fw-bold mb-0">How this lead got here, and why it is a lead</h6>
+            <div class="text-muted small">{{ $origin['headline'] }}</div>
+        </div>
+    </div>
+    <div class="row g-4 mt-1">
+        <div class="col-md-5">
+            <div class="small fw-bold text-uppercase text-muted mb-2">How it got here</div>
+            <dl class="small mb-0">
+                @foreach($origin['how'] as $row)
+                    <dt class="text-muted fw-semibold">{{ $row['label'] }}</dt>
+                    <dd class="mb-2">{{ $row['value'] }}@if($row['url']) <a href="{{ $row['url'] }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">open source <i class="bi bi-box-arrow-up-right"></i></a>@endif</dd>
+                @endforeach
+            </dl>
+        </div>
+        <div class="col-md-7">
+            <div class="small fw-bold text-uppercase text-muted mb-2">Why it is a lead</div>
+            <ul class="small mb-0 ps-3">
+                @foreach($origin['why'] as $w)
+                    <li class="mb-1"><span class="fw-semibold">{{ $w['text'] }}</span>@if($w['url']) <a href="{{ $w['url'] }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">source <i class="bi bi-box-arrow-up-right"></i></a>@endif
+                        @if($w['detail'])<div class="text-muted">{{ $w['detail'] }}</div>@endif</li>
+                @endforeach
+            </ul>
+            @if($origin['blockers'])
+                <div class="small fw-bold text-uppercase text-muted mt-3 mb-1">Held back by</div>
+                <ul class="small mb-0 ps-3 text-danger">@foreach($origin['blockers'] as $b)<li>{{ $b }}</li>@endforeach</ul>
+            @endif
+        </div>
+    </div>
+</div>
+
 <div class="row g-4">
     <!-- Left Column: 100-Point Transparent Score Engine Breakdown -->
     <div class="col-lg-7">

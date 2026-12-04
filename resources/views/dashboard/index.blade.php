@@ -4,6 +4,13 @@
 
 @section('content')
 @include('partials.onboarding')
+@php
+    // every number on this page opens the list behind it, with the same period / country / service filters applied
+    $f = array_filter(['days' => $dateRange !== 'all' ? $dateRange : null, 'country' => $country, 'service' => $service]);
+    $L = fn (array $more = []) => route('leads.index', $more + $f);
+    $stageKeys = ['New' => 'new', 'Researching' => 'researching', 'Qualified' => 'qualified', 'Review' => 'ready_for_review', 'Contacted' => 'contacted',
+        'Replied' => 'replied', 'Meeting' => 'meeting_booked', 'Proposal' => 'proposal_sent', 'Won' => 'won', 'Lost' => 'lost'];
+@endphp
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
     <div>
         <h3 class="fw-bold mb-1">Executive Sales Intelligence</h3>
@@ -63,12 +70,13 @@
 <!-- Primary KPI Grid -->
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <div class="metric-card">
+        <div class="metric-card position-relative" style="cursor:pointer">
+            <a href="{{ $L() }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="metric-label">Total Prospects</div>
                     <div class="metric-val">{{ number_format($totalContacts) }}</div>
-                    <div class="small text-muted mt-1">across {{ $totalCompanies }} verified companies</div>
+                    <div class="small text-muted mt-1">across <a href="{{ route('companies.index') }}" class="position-relative text-muted" style="z-index:2">{{ $totalCompanies }} verified companies</a></div>
                 </div>
                 <div class="icon-box bg-primary-subtle text-primary">
                     <i class="bi bi-people-fill"></i>
@@ -78,12 +86,13 @@
     </div>
 
     <div class="col-sm-6 col-xl-3">
-        <div class="metric-card">
+        <div class="metric-card position-relative" style="cursor:pointer">
+            <a href="{{ $L(['min_score' => \App\Support\ScoreBands::qualified()]) }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="metric-label">Qualified Leads</div>
                     <div class="metric-val text-success">{{ number_format($qualifiedLeads) }}</div>
-                    <div class="small text-muted mt-1"><span class="badge bg-success-subtle text-success">{{ $highPriorityLeads }} High Priority</span></div>
+                    <div class="small text-muted mt-1"><a href="{{ $L(['min_score' => \App\Support\ScoreBands::high()]) }}" class="badge bg-success-subtle text-success text-decoration-none position-relative" style="z-index:2">{{ $highPriorityLeads }} High Priority</a></div>
                 </div>
                 <div class="icon-box bg-success-subtle text-success">
                     <i class="bi bi-award-fill"></i>
@@ -93,12 +102,13 @@
     </div>
 
     <div class="col-sm-6 col-xl-3">
-        <div class="metric-card">
+        <div class="metric-card position-relative" style="cursor:pointer">
+            <a href="{{ $L(['verification' => \App\Support\EmailStatus::VERIFIED]) }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="metric-label">Verified Emails</div>
                     <div class="metric-val text-info">{{ number_format($verifiedEmails) }}</div>
-                    <div class="small text-muted mt-1">Mailbox confirmed (SMTP probe or Hunter)@if($mxOnlyEmails) · {{ number_format($mxOnlyEmails) }} MX-only, unproven @endif</div>
+                    <div class="small text-muted mt-1">Mailbox confirmed (SMTP probe or Hunter)@if($mxOnlyEmails) · <a href="{{ $L(['verification' => \App\Support\EmailStatus::MX_ONLY]) }}" class="position-relative text-muted" style="z-index:2">{{ number_format($mxOnlyEmails) }} MX-only, unproven</a> @endif</div>
                 </div>
                 <div class="icon-box bg-info-subtle text-info">
                     <i class="bi bi-patch-check-fill"></i>
@@ -108,7 +118,8 @@
     </div>
 
     <div class="col-sm-6 col-xl-3">
-        <div class="metric-card">
+        <div class="metric-card position-relative" style="cursor:pointer">
+            <a href="{{ route('crm.pipeline') }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="metric-label">Pipeline Value</div>
@@ -126,42 +137,48 @@
 <!-- Secondary Delivery & Conversion Grid -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card-lp p-3 text-center" title="Every e-mail sent, follow-ups included. Not the number of leads contacted.">
+        <div class="card-lp p-3 text-center position-relative" style="cursor:pointer" title="Every e-mail sent, follow-ups included. Not the number of leads contacted.">
+            <a href="{{ route('outbox.index') }}" class="stretched-link" aria-label="Open Sent &amp; Replies"></a>
             <div class="text-muted small fw-semibold text-uppercase">Emails Sent</div>
             <div class="fs-4 fw-bold mt-1 text-dark">{{ $emailsSent }}</div>
             <div class="small text-muted">incl. follow-ups · {{ $runningCampaigns }} campaigns</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card-lp p-3 text-center">
+        <div class="card-lp p-3 text-center position-relative" style="cursor:pointer">
+            <a href="{{ route('outbox.index') }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="text-muted small fw-semibold text-uppercase">Delivery Rate</div>
             <div class="fs-4 fw-bold mt-1 text-success">{{ $deliveryRate }}%</div>
             <div class="small text-muted">{{ $emailsDelivered }} Delivered</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card-lp p-3 text-center">
+        <div class="card-lp p-3 text-center position-relative" style="cursor:pointer">
+            <a href="{{ route('outbox.index') }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="text-muted small fw-semibold text-uppercase">Bounce Rate</div>
             <div class="fs-4 fw-bold mt-1 text-danger">{{ $bounceRate }}%</div>
             <div class="small text-muted">{{ $emailsBounced }} Hard Bounces</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card-lp p-3 text-center">
+        <div class="card-lp p-3 text-center position-relative" style="cursor:pointer">
+            <a href="{{ route('outbox.index', ['tab' => 'replies']) }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="text-muted small fw-semibold text-uppercase">Reply Rate</div>
             <div class="fs-4 fw-bold mt-1 text-primary">{{ $replyRate }}%</div>
             <div class="small text-muted">{{ $repliesReceived }} Total Inbound</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card-lp p-3 text-center">
+        <div class="card-lp p-3 text-center position-relative" style="cursor:pointer">
+            <a href="{{ route('outbox.index', ['tab' => 'replies']) }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="text-muted small fw-semibold text-uppercase">Positive Replies</div>
             <div class="fs-4 fw-bold mt-1 text-success">{{ $positiveReplies }}</div>
             <div class="small text-success fw-semibold">{{ $positiveReplyRate }}% of Replies</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card-lp p-3 text-center">
+        <div class="card-lp p-3 text-center position-relative" style="cursor:pointer">
+            <a href="{{ route('crm.pipeline') }}" class="stretched-link" aria-label="Open the list behind this number"></a>
             <div class="text-muted small fw-semibold text-uppercase">Meetings Booked</div>
             <div class="fs-4 fw-bold mt-1 text-purple" style="color: #6366f1;">{{ $meetingsBooked }}</div>
             <div class="small text-muted">{{ $leadToMeetingRate }}% Conversion</div>
@@ -201,10 +218,10 @@
                         @forelse($sourcePerformance as $src)
                         <tr>
                             <td>
-                                <div class="fw-semibold text-dark">{{ $src->source_name }}</div>
+                                <a href="{{ route('leads.index', ['source' => $src->source_name]) }}" class="fw-semibold text-dark text-decoration-none" title="See the leads found through this channel">{{ $src->source_name }} <i class="bi bi-chevron-right small text-muted"></i></a>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border">{{ $src->count }}</span>
+                                <a href="{{ route('leads.index', ['source' => $src->source_name]) }}" class="badge bg-light text-dark border text-decoration-none">{{ $src->count }}</a>
                             </td>
                             <td class="text-end">
                                 <span class="fw-bold {{ $src->avg_score >= \App\Support\ScoreBands::qualified() ? 'text-success' : 'text-primary' }}">{{ round($src->avg_score, 1) }}</span>
@@ -234,7 +251,7 @@
         <div class="card-lp p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold mb-0">High-Priority Prospects</h6>
-                <a href="{{ route('leads.index') }}" class="small text-decoration-none">View All <i class="bi bi-arrow-right"></i></a>
+                <a href="{{ route('leads.index', ['min_score' => \App\Support\ScoreBands::high()]) }}" class="small text-decoration-none">View All <i class="bi bi-arrow-right"></i></a>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle table-lp">
@@ -252,16 +269,17 @@
                             <td>
                                 <a href="{{ route('leads.show', $tl) }}" class="fw-bold text-dark text-decoration-none">{{ $tl->full_name }}</a>
                                 <div class="small text-muted">{{ $tl->job_title ?: 'Role unknown' }}</div>
+                                <a href="{{ route('leads.show', $tl) }}#lead-origin" class="text-decoration-none text-primary" style="font-size:.72rem" title="How it got here and why it is a lead"><i class="bi bi-signpost-split me-1"></i>{{ \App\Support\LeadOrigin::oneLine($tl) }}</a>
                             </td>
                             <td>
-                                <div>{{ $tl->company?->name ?? 'Direct' }}</div>
+                                @if($tl->company)<a href="{{ route('companies.show', $tl->company) }}" class="text-dark text-decoration-none">{{ $tl->company->name }}</a>@else<div>Direct</div>@endif
                                 <div class="small text-muted">{{ $tl->country }}</div>
                             </td>
                             <td>
                                 <span class="badge-lp {{ \App\Support\ScoreBands::badgeClass($tl->overall_score) }}">
                                     {{ $tl->overall_score }} pts
                                 </span>
-                                <div><span class="badge bg-light text-dark border small mt-1">{{ ucwords(str_replace('_', ' ', $tl->lifecycle_stage)) }}</span></div>
+                                <div><a href="{{ route('leads.index', ['stage' => $tl->lifecycle_stage]) }}" class="badge bg-light text-dark border small mt-1 text-decoration-none">{{ ucwords(str_replace('_', ' ', $tl->lifecycle_stage)) }}</a></div>
                             </td>
                             <td class="text-end">
                                 <a href="{{ route('leads.show', $tl) }}" class="btn btn-sm btn-light border py-0 px-2"><i class="bi bi-chevron-right"></i></a>
@@ -285,12 +303,13 @@
                 @forelse($recentSignals as $sig)
                 <div class="p-3 rounded border bg-light-subtle">
                     <div class="d-flex justify-content-between align-items-start mb-1">
-                        <strong class="text-dark" style="font-size: 0.9rem;">{{ $sig->title }}</strong>
+                        @php $sigUrl = $sig->lead_id ? route('leads.show', $sig->lead_id) . '#lead-origin' : ($sig->company_id ? route('companies.show', $sig->company_id) : route('buying-signals.index')); @endphp
+                        <a href="{{ $sigUrl }}" class="text-dark text-decoration-none" style="font-size: 0.9rem;"><strong>{{ $sig->title }}</strong></a>
                         <span class="badge bg-primary-subtle text-primary">{{ $sig->confidence }}% Conf</span>
                     </div>
                     <div class="small text-muted mb-2">{{ Str::limit($sig->evidence_text, 140) }}</div>
                     <div class="d-flex align-items-center gap-2 text-secondary" style="font-size: 0.75rem;">
-                        <span><i class="bi bi-building me-1"></i>{{ $sig->company?->name }}</span>
+                        <span><i class="bi bi-building me-1"></i>@if($sig->company)<a href="{{ route('companies.show', $sig->company) }}" class="text-secondary text-decoration-none">{{ $sig->company->name }}</a>@endif</span>
                         <span>•</span>
                         <span><i class="bi bi-tag me-1"></i>{{ $sig->relevant_service }}</span>
                         <span>•</span>
@@ -310,6 +329,8 @@
 document.addEventListener("DOMContentLoaded", function() {
     const ctx = document.getElementById('pipelineFunnelChart').getContext('2d');
     const stageData = @json($stageCounts);
+    const stageKeys = @json($stageKeys);
+    const leadsUrl = @json(route('leads.index'));
 
     new Chart(ctx, {
         type: 'bar',
@@ -329,6 +350,12 @@ document.addEventListener("DOMContentLoaded", function() {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            onClick: (evt, items) => {
+                if (!items.length) return;
+                const key = stageKeys[Object.keys(stageData)[items[0].index]];
+                if (key) window.location = leadsUrl + '?stage=' + encodeURIComponent(key);
+            },
+            onHover: (evt, items) => { evt.native.target.style.cursor = items.length ? 'pointer' : 'default'; },
             plugins: {
                 legend: { display: false }
             },

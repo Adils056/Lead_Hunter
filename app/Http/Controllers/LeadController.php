@@ -41,8 +41,27 @@ class LeadController extends Controller
         $verification = $request->query('verification');
         $minScore = $request->query('min_score');
         $assignedTo = $request->query('assigned_to');
+        // filters the dashboard links to: the same period, service, discovery channel and target profile as its numbers
+        $text = fn ($v) => is_string($v) && $v !== '' ? mb_substr($v, 0, 190) : null; // ?service[]=x is a string-only filter
+        $service = $text($request->query('service'));
+        $source = $text($request->query('source'));
+        $days = ctype_digit((string) $request->query('days')) ? (int) $request->query('days') : null;
+        $icp = ctype_digit((string) $request->query('icp')) ? (int) $request->query('icp') : null;
 
-        $query = Lead::with(['company', 'assignedUser', 'leadSource']);
+        $query = Lead::with(['company', 'assignedUser', 'leadSource', 'icpProfile']);
+
+        if ($service) {
+            $query->whereJsonContains('relevant_services', $service);
+        }
+        if ($source) {
+            $query->where('source_name', $source);
+        }
+        if ($days) {
+            $query->where('created_at', '>=', now()->subDays($days));
+        }
+        if ($icp) {
+            $query->where('icp_profile_id', $icp);
+        }
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -87,7 +106,11 @@ class LeadController extends Controller
             'country',
             'verification',
             'minScore',
-            'assignedTo'
+            'assignedTo',
+            'service',
+            'source',
+            'days',
+            'icp'
         ));
     }
 
